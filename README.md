@@ -23,16 +23,36 @@ Queue payloads between API and workers are defined in `contracts/queue-payloads.
 
 ## Run locally
 
-**Prerequisites:** Node 20+, Python 3.12+, Docker.
+**Prerequisites:** Node 20+, Python 3.12+, Docker. Run each long-lived process in its own terminal, from the repo root. Leave `docker compose`, `npm run dev`, Celery, and the voice gateway running.
+
+If `docker` says permission denied, your user is not in the `docker` group. Use `sudo docker compose ...` for the commands below, or add yourself with `sudo usermod -aG docker "$USER"` and log in again.
+
+Postgres, Redis, and MinIO must be the containers from this compose file. Stop any other process already listening on `5432`, `6379`, `9000`, or `9001` before `docker compose up`.
+
+### 1. Environment and containers
 
 ```bash
 cp .env.example .env
 docker compose up -d
+docker compose ps
 ```
 
-Postgres is `postgresql://jobautomater:jobautomater@127.0.0.1:5432/jobautomater`. Prefer `127.0.0.1` over `localhost` on Windows. If a local Postgres already owns port 5432, set `POSTGRES_PORT` in `.env` (used by `docker-compose.yml`) and point `DATABASE_URL` at the same host port. On Windows, Hyper-V often reserves 5433–5532 — use `15432` instead.
+| Service | Address |
+|---------|---------|
+| Postgres | `postgresql://jobautomater:jobautomater@127.0.0.1:5432/jobautomater` |
+| Redis | `redis://127.0.0.1:6379` |
+| MinIO API | `http://127.0.0.1:9000` (`minioadmin` / `minioadmin`) |
+| MinIO console | `http://127.0.0.1:9001` |
 
-**API** (default `http://localhost:4001`):
+The object store image is `pgsty/silo` (MinIO-compatible). `minio/minio` is no longer on Docker Hub.
+
+Prefer `127.0.0.1` over `localhost` on Windows. If a local Postgres already owns port 5432, set `POSTGRES_PORT` in `.env` (used by `docker-compose.yml`) and point `DATABASE_URL` at the same host port. On Windows, Hyper-V often reserves 5433–5532 — use `15432` instead.
+
+Stop the containers with `docker compose down`. That keeps the data volumes. `docker compose down -v` deletes them.
+
+### 2. API
+
+Default `http://localhost:4001`.
 
 ```bash
 cd api
@@ -41,7 +61,11 @@ npm run db:migrate
 npm run dev
 ```
 
-**Web** (default `http://localhost:3000`):
+Check: `curl http://127.0.0.1:4001/health`
+
+### 3. Web
+
+Default `http://localhost:3000`.
 
 ```bash
 cd web
@@ -49,20 +73,34 @@ npm install
 npm run dev
 ```
 
-**Workers:**
+### 4. Workers
+
+Celery needs Redis from step 1. Install the `voice` extra in the same virtualenv so the gateway can share it.
 
 ```bash
 cd workers
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[voice]"
 celery -A celery_app worker -l info
 ```
 
-On Windows the worker uses `--pool=solo`. After adding Playwright sources, run `python -m playwright install chromium` once.
+On Windows the worker uses `--pool=solo`. After adding Playwright sources, run `python -m playwright install chromium` once. The `dev` extra (`pip install -e ".[dev]"`) is only needed to run pytest.
 
-Confirm the API with `GET http://localhost:4001/health`.
+Check: `celery -A celery_app inspect ping`
+
+### 5. Voice gateway
+
+Default `http://127.0.0.1:8765`, WebSocket `ws://127.0.0.1:8765/ws`. Uses the workers virtualenv. The Piper voice is `workers/voices/en_US-lessac-low.onnx`. Set `OPENAI_API_KEY`, `GROQ_API_KEY`, or `CEREBRAS_API_KEY` in `.env` before expecting live interview replies. The first spoken turn downloads the `tiny.en` Whisper model.
+
+```bash
+cd workers
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m voice_gateway
+```
+
+Check: `curl http://127.0.0.1:8765/health`
 
 ## Configuration
 
