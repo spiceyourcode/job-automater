@@ -3,8 +3,10 @@ import sys
 
 from celery import Celery
 from celery.schedules import crontab
+from celery.signals import beat_init, worker_init
 
 from config import settings
+from sentry_setup import init_sentry
 
 app = Celery(
     "workers",
@@ -60,3 +62,6 @@ if sys.platform == "win32":
     _conf["worker_concurrency"] = 1
 
 app.conf.update(**_conf)
+
+worker_init.connect(init_sentry)
+beat_init.connect(init_sentry)

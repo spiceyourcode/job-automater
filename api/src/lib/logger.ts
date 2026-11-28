@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/node";
 const BLOCKED_KEYS = new Set([
     "password",
     "passwordhash",
@@ -72,18 +73,22 @@ export function publicErrorFields(err: unknown): LogFields {
     };
 }
 function emit(level: "info" | "warn" | "error", event: string, fields?: LogFields): void {
-    const line = JSON.stringify(scrubForLog({
+    const scrubbed = scrubForLog({
         ts: new Date().toISOString(),
         level,
         event,
         ...(fields ?? {}),
-    }));
+    }) as Record<string, unknown>;
+    const line = JSON.stringify(scrubbed);
     if (level === "error")
         console.error(line);
     else if (level === "warn")
         console.warn(line);
     else
         console.info(line);
+    if ((level === "warn" || level === "error") && Sentry.getClient()) {
+        Sentry.logger[level](event, scrubbed);
+    }
 }
 export const log = {
     info: (event: string, fields?: LogFields) => emit("info", event, fields),

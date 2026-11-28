@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/node";
+import { nodeProfilingIntegration } from "@sentry/profiling-node";
 import { env } from "../env.js";
 import { scrubForLog } from "./logger.js";
 let initialized = false;
@@ -38,11 +39,21 @@ function scrubEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent | null {
 export function initSentry(): void {
     if (initialized || !env.sentryDsn)
         return;
+    const tracesSampleRate = env.nodeEnv === "production" ? 0.1 : 1.0;
     Sentry.init({
         dsn: env.sentryDsn,
         environment: env.nodeEnv,
-        sendDefaultPii: false,
-        tracesSampleRate: env.nodeEnv === "production" ? 0.1 : 0,
+        release: process.env.SENTRY_RELEASE || undefined,
+        tracesSampleRate,
+        profileSessionSampleRate: tracesSampleRate,
+        integrations: [nodeProfilingIntegration()],
+        dataCollection: {
+            userInfo: false,
+            cookies: false,
+            httpHeaders: false,
+            httpBodies: [],
+            urlQueryParams: false,
+        },
         beforeSend(event) {
             return scrubEvent(event);
         },

@@ -38,8 +38,10 @@ class Settings(BaseSettings):
     s3_secret_key: str = "minioadmin"
     s3_bucket: str = "jobautomater"
     s3_region: str = "us-east-1"
-    smtp_webhook_url: str = ""
+    resend_api_key: str = ""
     email_from: str = "noreply@jobautomater.local"
+    sentry_worker_dsn: str = ""
+    node_env: str = "development"
 
 
 settings = Settings()
