@@ -29,44 +29,24 @@ function getResendClient(): Resend | null {
 }
 export async function sendMail(msg: MailMessage): Promise<void> {
     const resend = getResendClient();
-    if (resend) {
-        try {
-            const from = env.emailFrom;
-            await resend.emails.send({
-                from,
-                to: msg.to,
-                subject: msg.subject,
-                text: msg.text,
-                html: msg.html,
-            });
-            console.info("mail_resend_ok subject_len=%s", msg.subject.length);
-            return;
-        }
-        catch (err) {
-            console.warn("mail_resend_failed", err);
-        }
+    if (!resend) {
+        await sink(msg);
+        return;
     }
-    if (env.smtpWebhookUrl) {
-        try {
-            await fetch(env.smtpWebhookUrl, {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({
-                    from: env.emailFrom,
-                    to: msg.to,
-                    subject: msg.subject,
-                    text: msg.text,
-                    html: msg.html,
-                }),
-            });
-            console.info("mail_webhook_ok subject_len=%s", msg.subject.length);
-            return;
-        }
-        catch {
-            console.warn("mail_webhook_failed");
-        }
+    try {
+        await resend.emails.send({
+            from: env.emailFrom,
+            to: msg.to,
+            subject: msg.subject,
+            text: msg.text,
+            html: msg.html,
+        });
+        console.info("mail_resend_ok subject_len=%s", msg.subject.length);
     }
-    await sink(msg);
+    catch (err) {
+        console.warn("mail_resend_failed", err);
+        await sink(msg);
+    }
 }
 export function verificationEmail(params: {
     to: string;

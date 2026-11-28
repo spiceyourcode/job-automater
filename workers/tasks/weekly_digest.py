@@ -114,21 +114,29 @@ def _claim_week(user_id: str, week_key: str) -> bool:
 
 
 def _send_mail(to: str, subject: str, text: str) -> None:
-    if settings.smtp_webhook_url:
-        try:
-            httpx.post(
-                settings.smtp_webhook_url,
-                json={
-                    "from": settings.email_from,
-                    "to": to,
-                    "subject": subject,
-                    "text": text,
-                },
-                timeout=5.0,
-            )
-        except Exception:                
-            logger.warning("digest_mail_webhook_failed")
-            return
+    key = (settings.resend_api_key or "").strip()
+    if not key:
+        logger.info("digest_mail_skipped reason=no_resend_key subject_len=%s", len(subject))
+        return
+    try:
+        response = httpx.post(
+            "https://api.resend.com/emails",
+            headers={
+                "authorization": f"Bearer {key}",
+                "content-type": "application/json",
+            },
+            json={
+                "from": settings.email_from,
+                "to": [to],
+                "subject": subject,
+                "text": text,
+            },
+            timeout=10.0,
+        )
+        response.raise_for_status()
+    except Exception:
+        logger.warning("digest_mail_failed")
+        return
     logger.info("digest_sent subject_len=%s text_len=%s", len(subject), len(text))
 
 
