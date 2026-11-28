@@ -183,7 +183,9 @@ export async function savePreferencesAction(input: z.infer<typeof preferencesSch
         visaStatus: d.visaStatus || null,
     });
 }
-export async function uploadCvAction(formData: FormData): Promise<ActionResult> {
+export async function uploadCvAction(formData: FormData): Promise<ActionResult<{
+    parsePending: boolean;
+}>> {
     const headers = await authHeaders();
     if (!headers)
         return { ok: false, error: "Unauthorized" };

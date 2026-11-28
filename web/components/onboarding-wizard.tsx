@@ -74,7 +74,7 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
         level: "intermediate" as (typeof LEVELS)[number],
         years: 1,
     });
-    const identityForm = useForm<z.infer<typeof identitySchema>>({
+    const identityForm = useForm<z.input<typeof identitySchema>, unknown, z.output<typeof identitySchema>>({
         resolver: zodResolver(identitySchema),
         defaultValues: {
             headline: "",
@@ -84,11 +84,11 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
             currentCompany: "",
         },
     });
-    const skillsForm = useForm<z.infer<typeof skillsSchema>>({
+    const skillsForm = useForm<z.input<typeof skillsSchema>, unknown, z.output<typeof skillsSchema>>({
         resolver: zodResolver(skillsSchema),
         defaultValues: { skills: [] },
     });
-    const preferencesForm = useForm<z.infer<typeof preferencesSchema>>({
+    const preferencesForm = useForm<z.input<typeof preferencesSchema>, unknown, z.output<typeof preferencesSchema>>({
         resolver: zodResolver(preferencesSchema),
         defaultValues: {
             roles: "",
@@ -241,7 +241,7 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
                 <FormField control={identityForm.control} name="yearsExperience" render={({ field }) => (<FormItem>
                       <FormLabel>Years of experience</FormLabel>
                       <FormControl>
-                        <Input type="number" min={0} {...field}/>
+                        <Input type="number" min={0} {...field} value={field.value == null ? "" : Number(field.value)}/>
                       </FormControl>
                       <FormMessage />
                     </FormItem>)}/>
@@ -353,14 +353,14 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
                   <FormField control={preferencesForm.control} name="salaryMinDollars" render={({ field }) => (<FormItem>
                         <FormLabel>Salary min (USD)</FormLabel>
                         <FormControl>
-                          <Input type="number" min={0} {...field}/>
+                          <Input type="number" min={0} {...field} value={field.value == null ? "" : Number(field.value)}/>
                         </FormControl>
                         <FormMessage />
                       </FormItem>)}/>
                   <FormField control={preferencesForm.control} name="salaryMaxDollars" render={({ field }) => (<FormItem>
                         <FormLabel>Salary max (USD)</FormLabel>
                         <FormControl>
-                          <Input type="number" min={1} {...field}/>
+                          <Input type="number" min={1} {...field} value={field.value == null ? "" : Number(field.value)}/>
                         </FormControl>
                         <FormMessage />
                       </FormItem>)}/>
