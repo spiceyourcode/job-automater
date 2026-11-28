@@ -18,10 +18,12 @@ class Settings(BaseSettings):
     celery_result_backend: str = "redis://localhost:6379/1"
                                                                                    
     openai_api_key: str = ""
-    qrok_api_key: str = ""                                                   
-    groq_api_key: str = ""                                                                   
+    qrok_api_key: str = ""
+    groq_api_key: str = ""
     google_api_key: str = ""
-    cerebras_api_key: str = ""
+    openrouter_api_key: str = ""
+    open_router_api_key: str = ""
+    openrouter_model: str = "openrouter/free"
     database_url: str = (
         "postgresql://jobautomater:jobautomater@127.0.0.1:5432/jobautomater"
     )

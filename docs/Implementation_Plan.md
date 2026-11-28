@@ -390,7 +390,7 @@ Observability: Sentry + PostHog + Grafana + Prometheus
 | Service | Purpose | Cost Estimate (Monthly) |
 |---------|---------|-------------------------|
 | OpenAI API (gpt-4o-mini + text-embedding-3-small) | Extract, docs, embeddings | $200-1500 |
-| Groq / Google Gemini / Cerebras | Fallback chat (`openai/gpt-oss-20b`, `gemini-2.5-flash`, `gpt-oss-120b`) | $50-400 |
+| Groq / Google Gemini / OpenRouter | Free chat (`openai/gpt-oss-20b`, `gemini-2.5-flash`, `openrouter/free`) before paid OpenAI | $0-50 |
 | PostgreSQL (Managed) | Primary DB | $100-500 |
 | Redis (Managed) | Cache, queues | $50-200 |
 | Cloudflare R2 | File storage | $10-50 |

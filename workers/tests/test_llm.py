@@ -28,7 +28,8 @@ def test_has_chat_provider_false_without_keys():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = ""
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         assert has_chat_provider() is False
 
 
@@ -49,7 +50,8 @@ def test_chat_json_openai_compat_parses_object():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = ""
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         client_cls.return_value.__enter__.return_value.post.return_value = mock_res
         out = chat_json(
             purpose="extract",
@@ -60,7 +62,7 @@ def test_chat_json_openai_compat_parses_object():
     assert out["_model"] == "gpt-4o-mini"
 
 
-def test_chat_json_skips_missing_openai_uses_cerebras():
+def test_chat_json_skips_missing_openai_uses_openrouter():
     payload = {
         "choices": [{"message": {"content": '{"category":"offer"}'}}],
         "usage": {},
@@ -77,18 +79,21 @@ def test_chat_json_skips_missing_openai_uses_cerebras():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = ""
-        s.cerebras_api_key = "csk-test"
+        s.openrouter_api_key = "sk-or-test"
+        s.open_router_api_key = ""
+        s.openrouter_model = ""
         post = client_cls.return_value.__enter__.return_value.post
         post.return_value = mock_res
         out = chat_json(
             purpose="classify",
             messages=[{"role": "user", "content": "x"}],
         )
-    assert out["_provider"] == "cerebras"
-    assert out["_model"] == "gpt-oss-120b"
+    assert out["_provider"] == "openrouter"
+    assert out["_model"] == "openrouter/free"
     assert out["category"] == "offer"
-    assert post.call_args.args[0] == "https://api.cerebras.ai/v1/chat/completions"
-    assert post.call_args.kwargs["json"]["model"] == "gpt-oss-120b"
+    assert post.call_args.args[0] == "https://openrouter.ai/api/v1/chat/completions"
+    assert post.call_args.kwargs["json"]["model"] == "openrouter/free"
+    assert post.call_args.kwargs["headers"]["X-Title"] == "Job Automater"
 
 
 def test_chat_json_qrok_uses_groq_endpoint():
@@ -108,7 +113,8 @@ def test_chat_json_qrok_uses_groq_endpoint():
         s.qrok_api_key = "gsk-test"
         s.groq_api_key = ""
         s.google_api_key = ""
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         post = client_cls.return_value.__enter__.return_value.post
         post.return_value = mock_res
         out = chat_json(
@@ -137,7 +143,8 @@ def test_chat_json_google_uses_gemini_25_and_header_key():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = "AIza-test"
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         post = client_cls.return_value.__enter__.return_value.post
         post.return_value = mock_res
         out = chat_json(
@@ -163,7 +170,8 @@ def test_chat_json_no_provider_raises():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = ""
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         with pytest.raises(LlmError, match="no_chat_provider"):
             chat_json(purpose="extract", messages=[{"role": "user", "content": "x"}])
 
@@ -182,7 +190,8 @@ def test_chat_json_http_error_raises_after_retry():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = ""
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         client_cls.return_value.__enter__.return_value.post.return_value = mock_res
         with pytest.raises(LlmError, match="all_providers_failed"):
             chat_json(purpose="extract", messages=[{"role": "user", "content": "x"}])
@@ -205,7 +214,9 @@ def test_match_prefers_google_when_all_keys_present():
         s.qrok_api_key = "gsk-test"
         s.groq_api_key = ""
         s.google_api_key = "AIza-test"
-        s.cerebras_api_key = "csk-test"
+        s.openrouter_api_key = "sk-or-test"
+        s.open_router_api_key = ""
+        s.openrouter_model = ""
         post = client_cls.return_value.__enter__.return_value.post
         post.return_value = google_res
         out = chat_json(purpose="match", messages=[{"role": "user", "content": "x"}])
@@ -235,7 +246,8 @@ def test_extract_falls_back_to_openai_when_google_fails():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = "AIza-test"
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         post = client_cls.return_value.__enter__.return_value.post
         post.side_effect = [google_res, openai_res]
         out = chat_json(purpose="extract", messages=[{"role": "user", "content": "x"}])
@@ -243,10 +255,10 @@ def test_extract_falls_back_to_openai_when_google_fails():
     assert out["title"] == "Eng"
 
 
-def test_match_skips_cerebras_after_402_cooldown():
-    """Cerebras 402 must not be re-hit on the next job."""
-    cerebras_res = MagicMock()
-    cerebras_res.raise_for_status.side_effect = httpx.HTTPStatusError(
+def test_match_skips_openrouter_after_402_cooldown():
+    """OpenRouter 402 must not be re-hit on the next job."""
+    openrouter_res = MagicMock()
+    openrouter_res.raise_for_status.side_effect = httpx.HTTPStatusError(
         "pay", request=MagicMock(), response=MagicMock(status_code=402)
     )
     openai_payload = {
@@ -263,7 +275,7 @@ def test_match_skips_cerebras_after_402_cooldown():
         patch(
             "lib.llm.PURPOSE_ORDER",
             {
-                "match": ("cerebras", "openai"),
+                "match": ("openrouter", "openai"),
                 "extract": ("openai",),
                 "docs": ("openai",),
                 "classify": ("openai",),
@@ -274,9 +286,11 @@ def test_match_skips_cerebras_after_402_cooldown():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = ""
-        s.cerebras_api_key = "csk-test"
+        s.openrouter_api_key = "sk-or-test"
+        s.open_router_api_key = ""
+        s.openrouter_model = ""
         post = client_cls.return_value.__enter__.return_value.post
-        post.side_effect = [cerebras_res, openai_res]
+        post.side_effect = [openrouter_res, openai_res]
         out1 = chat_json(purpose="match", messages=[{"role": "user", "content": "a"}])
         assert out1["_provider"] == "openai"
 
@@ -319,7 +333,8 @@ def test_match_skips_google_after_429_cooldown():
         s.qrok_api_key = ""
         s.groq_api_key = ""
         s.google_api_key = "AIza-test"
-        s.cerebras_api_key = ""
+        s.openrouter_api_key = ""
+        s.open_router_api_key = ""
         post = client_cls.return_value.__enter__.return_value.post
         post.side_effect = [google_res, openai_res]
         out1 = chat_json(purpose="match", messages=[{"role": "user", "content": "a"}])

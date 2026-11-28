@@ -16,7 +16,7 @@ describe("mock-interview-llm", () => {
             { role: "user", content: "Ready." },
         ]);
         expect(out.assistantText.length).toBeGreaterThan(10);
-        expect(out.modelUsed).toMatch(/heuristic|google|openai|groq/);
+        expect(out.modelUsed).toMatch(/heuristic|google|openai|groq|openrouter/);
     });
     it("opening line mentions role", () => {
         const out = openingLine(ctx);

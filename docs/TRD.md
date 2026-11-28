@@ -362,7 +362,7 @@ stages:
 ### 7.1 Agent Framework
 - **Language:** Python 3.11+ (for LLM ecosystem)
 - **Orchestration:** n8n custom nodes + direct Python execution
-- **LLM Interface:** Unified wrapper (`workers/lib/llm.py`) — OpenAI, Groq (`QROK_API_KEY` / `GROQ_API_KEY`), Google Gemini (`gemini-2.5-flash`), Cerebras (`gpt-oss-120b`). **No Anthropic.**
+- **LLM Interface:** Unified wrapper (`workers/lib/llm.py`) — Google Gemini (`gemini-2.5-flash`), Groq (`QROK_API_KEY` / `GROQ_API_KEY`), OpenRouter (`openrouter/free`), then paid OpenAI (`gpt-4o-mini`).
 - **Structured Output:** Pydantic models + Instructor for validation
 - **Prompt Management:** Versioned in DB, A/B testable, fallback prompts
 
@@ -388,7 +388,7 @@ stages:
 ```python
 # Input: Job + UserProfile + CVChunks (top-k)
 # Output: MatchScore (overall + breakdown + reasoning)
-# Model: claude-3-5-sonnet (reasoning)
+# Model: chat router (Gemini, Groq, OpenRouter, OpenAI fallback)
 # Algorithm: Hybrid (keyword + semantic + heuristic)
 ```
 
@@ -474,11 +474,11 @@ JWT_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----
 JWT_PUBLIC_KEY=-----BEGIN PUBLIC KEY-----
 REFRESH_TOKEN_SECRET=...
 
-# LLM (Phase 12.5 — no Anthropic). Router: workers/lib/llm.py
+# LLM. Router: workers/lib/llm.py — free providers, then paid OpenAI
 OPENAI_API_KEY=sk-...
-QROK_API_KEY=xai-...
+QROK_API_KEY=gsk-...
 GOOGLE_API_KEY=...
-CEREBRAS_API_KEY=...
+OPENROUTER_API_KEY=sk-or-...
 
 # Storage
 R2_ACCOUNT_ID=...

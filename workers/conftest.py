@@ -28,5 +28,6 @@ def no_live_llm_keys(monkeypatch):
     monkeypatch.setattr("config.settings.qrok_api_key", "")
     monkeypatch.setattr("config.settings.groq_api_key", "")
     monkeypatch.setattr("config.settings.google_api_key", "")
-    monkeypatch.setattr("config.settings.cerebras_api_key", "")
+    monkeypatch.setattr("config.settings.openrouter_api_key", "")
+    monkeypatch.setattr("config.settings.open_router_api_key", "")
 

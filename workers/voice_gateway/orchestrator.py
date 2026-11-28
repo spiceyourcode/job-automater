@@ -1,4 +1,4 @@
-"""Per-connection turn orchestration: STT → Ollama stream → Piper chunks."""
+"""Per-connection turn orchestration: STT → LLM stream → Piper chunks."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any, Callable, Iterable
 from voice_gateway.pipeline import (
     PipelineError,
     build_system_prompt,
-    stream_chat_ollama,
+    stream_chat_voice,
     synthesize_piper,
     transcribe_pcm16_wav,
 )
@@ -36,7 +36,7 @@ class TurnContext:
         return self._cancelled
 
 
-def iter_ollama_sentences(
+def iter_reply_sentences(
     token_iter: Iterable[str],
     turn: TurnContext,
     *,
@@ -64,13 +64,13 @@ def run_assistant_stream(
     turn: TurnContext,
     on_sentence: Callable[[str], None],
 ) -> str:
-    """Stream Ollama; invoke on_sentence per chunk; return full reply."""
+    """Stream the voice LLM; invoke on_sentence per chunk; return full reply."""
     if turn.cancelled:
         return ""
     buf = ""
     spoken: list[str] = []
     try:
-        for token in stream_chat_ollama(history):
+        for token in stream_chat_voice(history):
             if turn.cancelled:
                 break
             buf += token

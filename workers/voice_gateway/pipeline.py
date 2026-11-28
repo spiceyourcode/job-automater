@@ -149,8 +149,8 @@ def build_system_prompt(ctx: dict[str, Any]) -> str:
     )
 
 
-def chat_ollama(history: list[dict[str, str]]) -> str:
-    """Back-compat alias — uses cloud voice LLM (OpenAI/Groq/Cerebras)."""
+def chat_voice(history: list[dict[str, str]]) -> str:
+    """Cloud voice LLM: Gemini, Groq, OpenRouter, then OpenAI."""
     from voice_gateway.llm_chat import chat_reply
 
     try:
@@ -164,8 +164,8 @@ def chat_ollama(history: list[dict[str, str]]) -> str:
     return content
 
 
-def stream_chat_ollama(history: list[dict[str, str]]):
-    """Back-compat alias — streaming voice LLM."""
+def stream_chat_voice(history: list[dict[str, str]]):
+    """Streaming voice LLM: Gemini, Groq, OpenRouter, then OpenAI."""
     from voice_gateway.llm_chat import stream_chat_reply
 
     yield from stream_chat_reply(history)
@@ -227,7 +227,7 @@ def process_utterance(
     logger.info("voice_utterance chars=%s", len(user_text))
     history.append({"role": "user", "content": user_text})
     trimmed = [history[0]] + history[1:][-MAX_TURNS_KEPT * 2 :]
-    reply = chat_ollama(trimmed)
+    reply = chat_voice(trimmed)
     history.clear()
     history.extend(trimmed)
     history.append({"role": "assistant", "content": reply})
@@ -237,7 +237,7 @@ def process_utterance(
 
 def opening_reply(ctx: dict[str, Any], history: list[dict[str, str]]) -> tuple[str, bytes]:
     history.append({"role": "user", "content": "Hello, I'm ready for the interview."})
-    reply = chat_ollama(history)
+    reply = chat_voice(history)
     history.append({"role": "assistant", "content": reply})
     wav = synthesize_piper(reply)
     return reply, wav

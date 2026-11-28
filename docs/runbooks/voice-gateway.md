@@ -1,10 +1,10 @@
 # Voice gateway (local sidecar)
 
-Runs on **127.0.0.1:8765** beside the Next.js app and Hono API. Handles STT (faster-whisper), chat (Ollama), and TTS (Piper). Turn text is still persisted via the Hono API — the gateway does not replace Celery or BullMQ.
+Runs on **127.0.0.1:8765** beside the Next.js app and Hono API. Handles STT (faster-whisper), chat (Gemini, Groq, OpenRouter, then OpenAI), and TTS (Piper). Turn text is still persisted via the Hono API — the gateway does not replace Celery or BullMQ.
 
 ## Prerequisites
 
-1. **LLM** — set `OPENAI_API_KEY` (recommended: `VOICE_LLM_PROVIDER=openai`, optional `VOICE_LLM_MODEL=gpt-4o-mini`), or `GROQ_API_KEY` / `CEREBRAS_API_KEY` for fallbacks. No Ollama required for mock interview voice.
+1. **LLM** — set `GOOGLE_API_KEY`, `GROQ_API_KEY` / `QROK_API_KEY`, or `OPENROUTER_API_KEY`. `OPENAI_API_KEY` is the paid fallback. `VOICE_LLM_PROVIDER=auto` tries them in that order.
 2. **Piper voice** — place a `.onnx` + `.json` under `workers/voices/` (see `voice_gateway/config.py`).
 3. **Python extra** — from `workers/`:
 
@@ -16,7 +16,7 @@ Runs on **127.0.0.1:8765** beside the Next.js app and Hono API. Handles STT (fas
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `VOICE_LLM_PROVIDER` | `auto` | `openai`, `qrok`, `cerebras`, or `auto` (first key present) |
+| `VOICE_LLM_PROVIDER` | `auto` | `google`, `qrok`, `openrouter`, `openai`, or `auto` |
 | `VOICE_LLM_MODEL` | (provider default) | e.g. `gpt-4o-mini`, `llama-3.1-8b-instant` |
 | `VOICE_GATEWAY_HOST` | `127.0.0.1` | Bind address |
 | `VOICE_GATEWAY_PORT` | `8765` | WebSocket port |

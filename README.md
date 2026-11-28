@@ -92,7 +92,7 @@ Check: `celery -A celery_app inspect ping`
 
 ### 5. Voice gateway
 
-Default `http://127.0.0.1:8765`, WebSocket `ws://127.0.0.1:8765/ws`. Uses the workers virtualenv. The Piper voice is `workers/voices/en_US-lessac-low.onnx`. Set `OPENAI_API_KEY`, `GROQ_API_KEY`, or `CEREBRAS_API_KEY` in `.env` before expecting live interview replies. The first spoken turn downloads the `tiny.en` Whisper model.
+Default `http://127.0.0.1:8765`, WebSocket `ws://127.0.0.1:8765/ws`. Uses the workers virtualenv. The Piper voice is `workers/voices/en_US-lessac-low.onnx`. Set `GOOGLE_API_KEY`, `QROK_API_KEY` or `GROQ_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY` in `.env` before expecting live interview replies. The first spoken turn downloads the `tiny.en` Whisper model.
 
 ```bash
 cd workers
@@ -107,7 +107,7 @@ Check: `curl http://127.0.0.1:8765/health`
 Copy `.env.example` to `.env`. Required for local run: `DATABASE_URL`, `JWT_SECRET` (≥32 chars), Redis, and MinIO/S3 keys. Optional:
 
 - OAuth: `OAUTH_GOOGLE_*`, `OAUTH_GITHUB_*`, `OAUTH_LINKEDIN_*`. For **Connect Gmail**, enable the Gmail API on that Google Cloud project and add `{API_PUBLIC_URL}/api/v1/auth/gmail/callback` as a redirect URI.
-- LLM: `OPENAI_API_KEY`, `QROK_API_KEY`, `GOOGLE_API_KEY`, `CEREBRAS_API_KEY` (server-side only)
+- LLM: `GOOGLE_API_KEY`, `QROK_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY` (server-side only). Free providers are tried first; OpenAI is the paid fallback.
 - Apply: `GREENHOUSE_JOB_BOARD_API_KEY`, `LEVER_API_KEY`; keep `SUBMIT_DRY_RUN=true` until you intend live submits
 - `SENTRY_DSN` for API error reporting
 

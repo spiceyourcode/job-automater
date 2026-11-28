@@ -10,17 +10,32 @@ export type ChatMessage = {
 };
 const MAX_REPLY_CHARS = 400;
 const MAX_TURNS = 10;
+
+type CompatProvider = "openai" | "groq" | "openrouter";
+
 function groqKey(): string {
     return (process.env.QROK_API_KEY?.trim() ||
         process.env.GROQ_API_KEY?.trim() ||
         "");
 }
+
+function openRouterKey(): string {
+    return (process.env.OPENROUTER_API_KEY?.trim() ||
+        process.env.OPEN_ROUTER_API_KEY?.trim() ||
+        "");
+}
+
+function openRouterModel(): string {
+    return process.env.OPENROUTER_MODEL?.trim() || "openrouter/free";
+}
+
 export function hasMockInterviewLlm(): boolean {
     return Boolean(process.env.GOOGLE_API_KEY?.trim() ||
         process.env.OPENAI_API_KEY?.trim() ||
         groqKey() ||
-        process.env.CEREBRAS_API_KEY?.trim());
+        openRouterKey());
 }
+
 function stripMarkdown(text: string): string {
     return text
         .replace(/[#*_`[\]]/g, "")
@@ -28,6 +43,7 @@ function stripMarkdown(text: string): string {
         .trim()
         .slice(0, MAX_REPLY_CHARS);
 }
+
 function buildSystemPrompt(ctx: MockInterviewContext): string {
     const topics = ctx.sampleQuestions.slice(0, 8).join(" | ");
     const stars = ctx.starTitles.slice(0, 5).join(" | ");
@@ -38,13 +54,21 @@ function buildSystemPrompt(ctx: MockInterviewContext): string {
         `Sample topics from prep (do not read verbatim): ${topics || "general fit"}. ` +
         `STAR story titles for reference: ${stars || "none"}.`);
 }
+
 function historyForLlm(turns: ChatMessage[]): ChatMessage[] {
     const system = turns.find((t) => t.role === "system");
     const rest = turns.filter((t) => t.role !== "system");
     const kept = rest.slice(-12);
     return system ? [system, ...kept] : kept;
 }
-async function chatGoogle(messages: ChatMessage[]): Promise<{
+
+type ChatOpts = {
+    json: boolean;
+    temperature: number;
+    maxTokens: number;
+};
+
+async function chatGoogle(messages: ChatMessage[], opts: ChatOpts): Promise<{
     text: string;
     model: string;
 }> {
@@ -63,6 +87,13 @@ async function chatGoogle(messages: ChatMessage[]): Promise<{
         parts: [{ text: m.content }],
     }));
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const generationConfig: Record<string, unknown> = {
+        temperature: opts.temperature,
+        maxOutputTokens: opts.maxTokens,
+        thinkingConfig: { thinkingBudget: 0 },
+    };
+    if (opts.json)
+        generationConfig.responseMimeType = "application/json";
     const res = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": key },
@@ -71,11 +102,7 @@ async function chatGoogle(messages: ChatMessage[]): Promise<{
                 ? { parts: [{ text: system }] }
                 : undefined,
             contents: dialog,
-            generationConfig: {
-                temperature: 0.7,
-                maxOutputTokens: 180,
-                thinkingConfig: { thinkingBudget: 0 },
-            },
+            generationConfig,
         }),
     });
     if (!res.ok)
@@ -93,33 +120,53 @@ async function chatGoogle(messages: ChatMessage[]): Promise<{
         "";
     if (!text.trim())
         throw new Error("google_empty");
-    return { text: stripMarkdown(text), model: `google:${model}` };
+    return {
+        text: opts.json ? text.trim() : stripMarkdown(text),
+        model: `google:${model}`,
+    };
 }
-async function chatOpenAiCompat(provider: "openai" | "groq", messages: ChatMessage[]): Promise<{
+
+async function chatOpenAiCompat(provider: CompatProvider, messages: ChatMessage[], opts: ChatOpts): Promise<{
     text: string;
     model: string;
 }> {
     const key = provider === "openai"
         ? process.env.OPENAI_API_KEY?.trim()
-        : groqKey();
+        : provider === "groq"
+            ? groqKey()
+            : openRouterKey();
     if (!key)
         throw new Error(`${provider}_missing_key`);
     const url = provider === "openai"
         ? "https://api.openai.com/v1/chat/completions"
-        : "https://api.groq.com/openai/v1/chat/completions";
-    const model = provider === "openai" ? "gpt-4o-mini" : "openai/gpt-oss-20b";
+        : provider === "groq"
+            ? "https://api.groq.com/openai/v1/chat/completions"
+            : "https://openrouter.ai/api/v1/chat/completions";
+    const model = provider === "openai"
+        ? "gpt-4o-mini"
+        : provider === "groq"
+            ? "openai/gpt-oss-20b"
+            : openRouterModel();
+    const headers: Record<string, string> = {
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+    };
+    if (provider === "openrouter") {
+        headers["HTTP-Referer"] = "https://jobautomater.local";
+        headers["X-Title"] = "Job Automater";
+    }
+    const body: Record<string, unknown> = {
+        model,
+        temperature: opts.temperature,
+        max_tokens: opts.maxTokens,
+        messages,
+    };
+    if (opts.json)
+        body.response_format = { type: "json_object" };
     const res = await fetch(url, {
         method: "POST",
-        headers: {
-            authorization: `Bearer ${key}`,
-            "content-type": "application/json",
-        },
-        body: JSON.stringify({
-            model,
-            temperature: 0.7,
-            max_tokens: 180,
-            messages,
-        }),
+        headers,
+        body: JSON.stringify(body),
     });
     if (!res.ok)
         throw new Error(`${provider}_http_${res.status}`);
@@ -133,8 +180,45 @@ async function chatOpenAiCompat(provider: "openai" | "groq", messages: ChatMessa
     const text = data.choices?.[0]?.message?.content?.trim() ?? "";
     if (!text)
         throw new Error(`${provider}_empty`);
-    return { text: stripMarkdown(text), model: `${provider}:${model}` };
+    return {
+        text: opts.json ? text : stripMarkdown(text),
+        model: `${provider}:${model}`,
+    };
 }
+
+const SPEAK_OPTS: ChatOpts = { json: false, temperature: 0.7, maxTokens: 180 };
+
+function providerAttempts(messages: ChatMessage[], opts: ChatOpts): Array<() => Promise<{
+    text: string;
+    model: string;
+}>> {
+    const attempts: Array<() => Promise<{ text: string; model: string }>> = [];
+    if (process.env.GOOGLE_API_KEY?.trim())
+        attempts.push(() => chatGoogle(messages, opts));
+    if (groqKey())
+        attempts.push(() => chatOpenAiCompat("groq", messages, opts));
+    if (openRouterKey())
+        attempts.push(() => chatOpenAiCompat("openrouter", messages, opts));
+    if (process.env.OPENAI_API_KEY?.trim())
+        attempts.push(() => chatOpenAiCompat("openai", messages, opts));
+    return attempts;
+}
+
+export async function completeWithProviders(messages: ChatMessage[], opts: ChatOpts): Promise<{
+    text: string;
+    model: string;
+} | null> {
+    for (const attempt of providerAttempts(messages, opts)) {
+        try {
+            return await attempt();
+        }
+        catch {
+            continue;
+        }
+    }
+    return null;
+}
+
 export async function generateMockInterviewReply(ctx: MockInterviewContext, turns: MockInterviewTurnForLlm[]): Promise<{
     assistantText: string;
     modelUsed: string;
@@ -146,43 +230,28 @@ export async function generateMockInterviewReply(ctx: MockInterviewContext, turn
             content: t.content,
         })),
     ];
-    const providers: Array<() => Promise<{
-        text: string;
-        model: string;
-    }>> = [];
-    if (process.env.GOOGLE_API_KEY?.trim()) {
-        providers.push(() => chatGoogle(historyForLlm(messages)));
-    }
-    if (process.env.OPENAI_API_KEY?.trim()) {
-        providers.push(() => chatOpenAiCompat("openai", historyForLlm(messages)));
-    }
-    if (groqKey()) {
-        providers.push(() => chatOpenAiCompat("groq", historyForLlm(messages)));
-    }
-    for (const attempt of providers) {
-        try {
-            const { text, model } = await attempt();
-            return { assistantText: text, modelUsed: model };
-        }
-        catch {
-            continue;
-        }
-    }
+    const out = await completeWithProviders(historyForLlm(messages), SPEAK_OPTS);
+    if (out)
+        return { assistantText: out.text, modelUsed: out.model };
     return heuristicReply(ctx, turns);
 }
+
 export type MockInterviewTurnForLlm = {
     role: "user" | "assistant";
     content: string;
 };
+
 export function isInterviewEndPhrase(text: string): boolean {
     const lower = text.toLowerCase();
     return (lower.includes("end interview") ||
         lower.includes("goodbye") ||
         lower === "quit");
 }
+
 export function shouldEndSession(userTurnCount: number): boolean {
     return userTurnCount >= MAX_TURNS;
 }
+
 function heuristicReply(ctx: MockInterviewContext, turns: MockInterviewTurnForLlm[]): {
     assistantText: string;
     modelUsed: string;
@@ -205,6 +274,7 @@ function heuristicReply(ctx: MockInterviewContext, turns: MockInterviewTurnForLl
         modelUsed: "heuristic:v1",
     };
 }
+
 export function openingLine(ctx: MockInterviewContext): {
     assistantText: string;
     modelUsed: string;

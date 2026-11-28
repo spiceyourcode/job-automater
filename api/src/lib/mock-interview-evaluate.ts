@@ -1,8 +1,9 @@
 /**
- * Post-session debrief from transcript (HG-9) — optional Ollama JSON, else heuristic.
+ * Post-session debrief from transcript (HG-9) — Gemini, Groq, OpenRouter, or OpenAI JSON, else heuristic.
  */
 
 import type { MockInterviewSummary } from "../db/schema/mock-interview-sessions.js";
+import { completeWithProviders } from "./mock-interview-llm.js";
 
 type Turn = { role: string; content: string };
 
@@ -68,61 +69,38 @@ export function heuristicEvaluate(
   };
 }
 
-async function ollamaEvaluate(
+async function llmEvaluate(
   turns: Turn[],
   meta: { jobTitle: string; company: string },
 ): Promise<MockInterviewSummary | null> {
-  const url = process.env.OLLAMA_URL?.trim();
-  const model = process.env.OLLAMA_MODEL?.trim() || "llama3.2:1b";
-  if (!url) return null;
-
-  const base = url.replace(/\/api\/chat\/?$/, "");
-  const chatUrl = base.endsWith("/api/chat")
-    ? base
-    : `${base.replace(/\/$/, "")}/api/chat`;
-
   const transcript = turns
     .map((t) => `${t.role}: ${t.content}`)
     .join("\n")
     .slice(0, 8000);
 
-  const body = {
-    model,
-    messages: [
-      {
-        role: "system",
-        content:
-          "Return JSON only with keys: strengths (string[]), improvements (string[]), " +
-          "rubric {clarity,relevance,structure,roleFit} each 1-5, closingNote. " +
-          "Only critique what appears in the transcript. Do not invent employers.",
-      },
-      {
-        role: "user",
-        content: JSON.stringify({
-          job_title: meta.jobTitle,
-          company: meta.company,
-          transcript,
-        }),
-      },
-    ],
-    stream: false,
-    format: "json",
-    options: { temperature: 0.2, num_predict: 400 },
-  };
-
   try {
-    const res = await fetch(chatUrl, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      message?: { content?: string };
-    };
-    const raw = data.message?.content;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out = await completeWithProviders(
+      [
+        {
+          role: "system",
+          content:
+            "Return JSON only with keys: strengths (string[]), improvements (string[]), " +
+            "rubric {clarity,relevance,structure,roleFit} each 1-5, closingNote. " +
+            "Only critique what appears in the transcript. Do not invent employers.",
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            job_title: meta.jobTitle,
+            company: meta.company,
+            transcript,
+          }),
+        },
+      ],
+      { json: true, temperature: 0.2, maxTokens: 400 },
+    );
+    if (!out) return null;
+    const parsed = JSON.parse(out.text) as Record<string, unknown>;
     const rubric = (parsed.rubric as Record<string, unknown>) || {};
     return {
       strengths: Array.isArray(parsed.strengths)
@@ -151,8 +129,8 @@ export async function buildMockInterviewSummary(
   turns: Turn[],
   meta: { jobTitle: string; company: string },
 ): Promise<MockInterviewSummary> {
-  const fromOllama = await ollamaEvaluate(turns, meta);
-  if (fromOllama) return fromOllama;
+  const fromLlm = await llmEvaluate(turns, meta);
+  if (fromLlm) return fromLlm;
   return heuristicEvaluate(turns, meta);
 }
 

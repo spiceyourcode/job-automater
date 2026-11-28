@@ -63,8 +63,8 @@ def test_turn_context_cancel():
     assert ctx.cancelled
 
 
-def test_iter_ollama_sentences_respects_cancel():
-    from voice_gateway.orchestrator import iter_ollama_sentences
+def test_iter_reply_sentences_respects_cancel():
+    from voice_gateway.orchestrator import iter_reply_sentences
 
     def fake_stream():
         yield "One. "
@@ -72,13 +72,13 @@ def test_iter_ollama_sentences_respects_cancel():
 
     ctx = TurnContext(turn_id="t-x")
     ctx.cancel()
-    out = list(iter_ollama_sentences(fake_stream(), ctx))
+    out = list(iter_reply_sentences(fake_stream(), ctx))
     assert out == []
 
 
-def test_iter_ollama_sentences_yields_parts():
-    from voice_gateway.orchestrator import iter_ollama_sentences
+def test_iter_reply_sentences_yields_parts():
+    from voice_gateway.orchestrator import iter_reply_sentences
 
     ctx = TurnContext(turn_id="t-y")
-    out = list(iter_ollama_sentences(iter(["Hi. ", "Next?"]), ctx))
+    out = list(iter_reply_sentences(iter(["Hi. ", "Next?"]), ctx))
     assert out == ["Hi.", "Next?"]

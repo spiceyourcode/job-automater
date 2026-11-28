@@ -33,7 +33,7 @@ def test_process_utterance_mocked():
     with (
         patch("voice_gateway.pipeline.transcribe_audio", return_value="I built APIs."),
         patch(
-            "voice_gateway.pipeline.chat_ollama",
+            "voice_gateway.pipeline.chat_voice",
             return_value="Tell me more about APIs.",
         ),
         patch("voice_gateway.pipeline.synthesize_piper", return_value=b"RIFF"),

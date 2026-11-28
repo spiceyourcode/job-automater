@@ -1062,7 +1062,7 @@ export async function mockInterviewTurn(userId: string, applicationId: string, b
     let modelUsed = row.modelUsed;
     if (body.assistantText?.trim() && !done) {
         assistantText = body.assistantText.trim();
-        modelUsed = "ollama:local";
+        modelUsed = "voice:gateway";
     } else if (!done) {
         const llmTurns: MockInterviewTurnForLlm[] = turns.map((t) => ({
             role: t.role,
