@@ -66,7 +66,7 @@ class NormalizedJob(BaseModel):
     experience_level: ExperienceLevel | None = None
     salary_min: int | None = None         
     salary_max: int | None = None         
-    salary_currency: str = Field(default="USD", min_length=3, max_length=3)
+    salary_currency: str = Field(default="KES", min_length=3, max_length=3)
     salary_period: SalaryPeriod = SalaryPeriod.YEARLY
     description: str | None = None
     requirements: str | None = None

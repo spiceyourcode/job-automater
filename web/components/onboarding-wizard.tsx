@@ -94,8 +94,9 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
             roles: "",
             locations: "",
             remoteOk: true,
-            salaryMinDollars: 80000,
-            salaryMaxDollars: 150000,
+            // Annual KES defaults for Kenya tech roles (mid–senior).
+            salaryMinDollars: 1_200_000,
+            salaryMaxDollars: 3_600_000,
             employmentTypes: ["full-time"],
             visaStatus: "",
         },
@@ -145,6 +146,7 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
                 .map((city) => ({ city, remoteOk: values.remoteOk })),
             salaryMinDollars: values.salaryMinDollars,
             salaryMaxDollars: values.salaryMaxDollars,
+            salaryCurrency: "KES",
             employmentTypes: values.employmentTypes,
             visaStatus: values.visaStatus,
         });
@@ -317,7 +319,7 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
           <CardHeader>
             <CardTitle>Job preferences</CardTitle>
             <CardDescription>
-              Roles, locations, and salary range (USD)
+              Roles, locations, and salary range (KSh / year)
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -333,7 +335,7 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
                 <FormField control={preferencesForm.control} name="locations" render={({ field }) => (<FormItem>
                       <FormLabel>Locations (comma-separated)</FormLabel>
                       <FormControl>
-                        <Input placeholder="San Francisco, Remote" {...field}/>
+                        <Input placeholder="Nairobi, Remote, Mombasa" {...field}/>
                       </FormControl>
                       <FormMessage />
                     </FormItem>)}/>
@@ -345,16 +347,16 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
                     </FormItem>)}/>
                 <div className="grid grid-cols-2 gap-3">
                   <FormField control={preferencesForm.control} name="salaryMinDollars" render={({ field }) => (<FormItem>
-                        <FormLabel>Salary min (USD)</FormLabel>
+                        <FormLabel>Salary min (KSh / year)</FormLabel>
                         <FormControl>
-                          <Input type="number" min={0} {...field} value={field.value == null ? "" : Number(field.value)}/>
+                          <Input type="number" min={0} step={50000} {...field} value={field.value == null ? "" : Number(field.value)}/>
                         </FormControl>
                         <FormMessage />
                       </FormItem>)}/>
                   <FormField control={preferencesForm.control} name="salaryMaxDollars" render={({ field }) => (<FormItem>
-                        <FormLabel>Salary max (USD)</FormLabel>
+                        <FormLabel>Salary max (KSh / year)</FormLabel>
                         <FormControl>
-                          <Input type="number" min={1} {...field} value={field.value == null ? "" : Number(field.value)}/>
+                          <Input type="number" min={1} step={50000} {...field} value={field.value == null ? "" : Number(field.value)}/>
                         </FormControl>
                         <FormMessage />
                       </FormItem>)}/>

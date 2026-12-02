@@ -58,7 +58,7 @@ def llm_generate_prep(
                             "company": str(job.get("company") or ""),
                             "salary_min": job.get("salary_min"),
                             "salary_max": job.get("salary_max"),
-                            "salary_currency": job.get("salary_currency") or "USD",
+                            "salary_currency": job.get("salary_currency") or "KES",
                             "profile_salary_min": (profile or {}).get("salary_min"),
                             "profile_salary_max": (profile or {}).get("salary_max"),
                             "chunks": chunk_payload,

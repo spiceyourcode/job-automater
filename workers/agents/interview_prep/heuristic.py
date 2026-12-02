@@ -481,7 +481,7 @@ def generate_prep_heuristic(
         pmax_i = int(pmax) if pmax is not None else None
     except (TypeError, ValueError):
         pmax_i = None
-    currency = str(job.get("salary_currency") or "USD")[:3].upper()
+    currency = str(job.get("salary_currency") or "KES")[:3].upper()
     target = smax or pmax_i or pmin_i or smin
     walk = pmin_i or smin
     chunk_ids = [str(s["chunk_ids"][0]) for s in stories[:3]]
@@ -499,7 +499,7 @@ def generate_prep_heuristic(
         "questions": questions[:12],
         "star_stories": stories[:6],
         "negotiation": {
-            "currency": currency if len(currency) == 3 else "USD",
+            "currency": currency if len(currency) == 3 else "KES",
             "range_min_cents": smin,
             "range_max_cents": smax,
             "target_cents": target,

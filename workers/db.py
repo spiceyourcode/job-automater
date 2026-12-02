@@ -163,7 +163,7 @@ def insert_normalized_job(
                 job.get("experience_level"),
                 job.get("salary_min"),
                 job.get("salary_max"),
-                job.get("salary_currency") or "USD",
+                job.get("salary_currency") or "KES",
                 job.get("salary_period") or "yearly",
                 job.get("description"),
                 job.get("requirements"),

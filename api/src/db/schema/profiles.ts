@@ -34,7 +34,7 @@ export const profiles = pgTable("profiles", {
     salaryMin: integer("salary_min"),
     salaryMax: integer("salary_max"),
     salaryCurrency: varchar("salary_currency", { length: 3 })
-        .default("USD")
+        .default("KES")
         .notNull(),
     employmentTypes: jsonb("employment_types")
         .$type<string[]>()

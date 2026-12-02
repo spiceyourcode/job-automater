@@ -89,7 +89,7 @@ export function ProfileSettingsEditor({ profile }: {
     const [locations, setLocations] = useState<Location[]>(asLocations(profile.preferredLocations));
     const [salaryMinDollars, setMin] = useState(profile.salaryMin != null ? Math.floor(profile.salaryMin / 100) : 0);
     const [salaryMaxDollars, setMax] = useState(profile.salaryMax != null ? Math.floor(profile.salaryMax / 100) : 0);
-    const [salaryCurrency, setSalaryCurrency] = useState<SupportedCurrency>((profile.salaryCurrency as SupportedCurrency) ?? "USD");
+    const [salaryCurrency, setSalaryCurrency] = useState<SupportedCurrency>((profile.salaryCurrency as SupportedCurrency) ?? "KES");
     const [employmentTypes, setEmploymentTypes] = useState(profile.employmentTypes?.length ? profile.employmentTypes.join(", ") : "full-time");
     function saveOverview() {
         startTransition(async () => {

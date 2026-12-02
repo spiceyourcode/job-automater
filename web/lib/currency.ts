@@ -1,3 +1,5 @@
+
+export const DEFAULT_CURRENCY = "KES";
 export const LOCALE_CURRENCY_MAP: Record<string, string> = {
     "en-KE": "KES",
     "sw-KE": "KES",
@@ -263,7 +265,7 @@ export function getCurrencyFromLocale(locale: string): string {
             return LOCALE_CURRENCY_MAP[genericLocale];
         }
     }
-    return "USD";
+    return DEFAULT_CURRENCY;
 }
 export interface CurrencyInfo {
     code: string;
@@ -406,19 +408,20 @@ export function getCurrencyInfo(currency: string): CurrencyInfo {
         decimalDigits: 2,
     };
 }
-export function formatSalaryCents(min: number | null | undefined, max: number | null | undefined, currency: string = "USD"): string | null {
+export function formatSalaryCents(min: number | null | undefined, max: number | null | undefined, currency: string = DEFAULT_CURRENCY): string | null {
     if (min == null && max == null)
         return null;
     const info = getCurrencyInfo(currency);
+    const locale = currency === "KES" ? "en-KE" : "en-US";
     const fmt = (cents: number) => {
         const amount = cents / 100;
         if (amount >= 1000 && info.decimalDigits === 0) {
-            return `${info.symbol}${Math.round(amount / 1000)}k`;
+            return `${info.symbol}${Math.round(amount / 1000).toLocaleString(locale)}k`;
         }
         if (amount >= 1000) {
-            return `${info.symbol}${(amount / 1000).toFixed(1)}k`;
+            return `${info.symbol}${(amount / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })}k`;
         }
-        return new Intl.NumberFormat("en-US", {
+        return new Intl.NumberFormat(locale, {
             style: "currency",
             currency,
             maximumFractionDigits: info.decimalDigits,

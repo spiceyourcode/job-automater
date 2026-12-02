@@ -750,7 +750,7 @@ function toPublicPrep(row: typeof interviewPreps.$inferSelect) {
         }),
         negotiation: neg
             ? {
-                currency: String(neg.currency ?? "USD"),
+                currency: String(neg.currency ?? "KES"),
                 rangeMinCents: typeof neg.rangeMinCents === "number"
                     ? neg.rangeMinCents
                     : typeof neg.range_min_cents === "number"

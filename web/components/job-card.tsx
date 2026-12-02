@@ -22,7 +22,7 @@ function relativeTime(iso: string): string {
     return `${days}d ago`;
 }
 export function JobCard({ job, onSelect, selected }: Props) {
-    const salary = formatSalaryCents(job.salaryMin, job.salaryMax, job.salaryCurrency ?? "USD");
+    const salary = formatSalaryCents(job.salaryMin, job.salaryMax, job.salaryCurrency ?? "KES");
     const locationLabel = job.isRemote
         ? job.location
             ? `${job.location} · Remote`

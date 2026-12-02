@@ -37,7 +37,7 @@ export function JobDetailDialog({ job, open, similar = [], onOpenChange, onToggl
     const [pending, startTransition] = useTransition();
     if (!job)
         return null;
-    const salary = formatSalaryCents(job.salaryMin, job.salaryMax, job.salaryCurrency ?? "USD");
+    const salary = formatSalaryCents(job.salaryMin, job.salaryMax, job.salaryCurrency ?? "KES");
     const locationLabel = job.isRemote
         ? job.location
             ? `${job.location} (Remote)`

@@ -264,8 +264,8 @@ export function JobsBoard({ initialJobs, initialQ = "", initialJobId }: Props) {
             <Input id="jobs-location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City or region"/>
           </div>
           <div className="w-full space-y-1.5 sm:w-36">
-            <Label htmlFor="jobs-salary-min">Min salary ($k)</Label>
-            <Input id="jobs-salary-min" inputMode="numeric" value={salaryMinK} onChange={(e) => setSalaryMinK(e.target.value)} placeholder="80"/>
+            <Label htmlFor="jobs-salary-min">Min salary (KSh k)</Label>
+            <Input id="jobs-salary-min" inputMode="numeric" value={salaryMinK} onChange={(e) => setSalaryMinK(e.target.value)} placeholder="1200"/>
           </div>
           <div className="w-full space-y-1.5 sm:w-36">
             <Label htmlFor="jobs-status">Status</Label>

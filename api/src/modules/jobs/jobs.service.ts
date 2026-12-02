@@ -355,7 +355,7 @@ export async function getSalaryBenchmark(userId: string, query: SalaryBenchmarkQ
             mids.push(mid);
     }
     mids.sort((a, b) => a - b);
-    const currency = rows[0]?.salaryCurrency ?? "USD";
+    const currency = rows[0]?.salaryCurrency ?? "KES";
     return {
         sampleSize: mids.length,
         currency,

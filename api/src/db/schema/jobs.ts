@@ -24,7 +24,7 @@ export const jobs = pgTable("jobs", {
     experienceLevel: varchar("experience_level", { length: 30 }),
     salaryMin: integer("salary_min"),
     salaryMax: integer("salary_max"),
-    salaryCurrency: varchar("salary_currency", { length: 3 }).default("USD"),
+    salaryCurrency: varchar("salary_currency", { length: 3 }).default("KES"),
     salaryPeriod: varchar("salary_period", { length: 20 }).default("yearly"),
     description: text("description"),
     requirements: text("requirements"),

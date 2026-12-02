@@ -178,7 +178,7 @@ export async function savePreferencesAction(input: z.infer<typeof preferencesSch
         })),
         salaryMin: d.salaryMinDollars * 100,
         salaryMax: d.salaryMaxDollars * 100,
-        salaryCurrency: d.salaryCurrency || "USD",
+        salaryCurrency: d.salaryCurrency || "KES",
         employmentTypes: d.employmentTypes,
         visaStatus: d.visaStatus || null,
     });
@@ -297,7 +297,7 @@ export async function getUserCurrency(): Promise<ActionResult<string>> {
                 return { ok: true, data: getCurrencyFromLocale(userBody.locale) };
             }
         }
-        return { ok: true, data: "USD" };
+        return { ok: true, data: "KES" };
     }
     catch {
         return { ok: false, error: "Network error — is the API running?" };

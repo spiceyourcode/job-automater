@@ -22,7 +22,8 @@ function formatCents(cents: number, currency: string): string {
     if (amount >= 1000) {
         return `${info.symbol}${(amount / 1000).toFixed(1)}k`;
     }
-    return new Intl.NumberFormat("en-US", {
+    const locale = currency === "KES" ? "en-KE" : "en-US";
+    return new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         maximumFractionDigits: info.decimalDigits,
