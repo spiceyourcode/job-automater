@@ -186,6 +186,7 @@ describe("POST /api/v1/profile/cv", () => {
     });
     it("201 returns file URL on successful upload", async () => {
         mockService.uploadCv.mockResolvedValue({
+            parsePending: true,
             cvDocument: {
                 id: "cv-1",
                 version: 1,

@@ -210,7 +210,7 @@ applicationsRoutes.post("/:id/video-script", requireRole("owner", "member"), zVa
         error: "Video cover scripts were replaced by voice mock interview. Use POST /mock-interview/start.",
     }, 410);
 });
-applicationsRoutes.get("/:id/video-script", requireRole("owner", "member", "viewer"), zValidator("param", applicationIdParamSchema), async () => {
+applicationsRoutes.get("/:id/video-script", requireRole("owner", "member", "viewer"), zValidator("param", applicationIdParamSchema), async (c) => {
     return c.json({
         error: "Video cover scripts were replaced by voice mock interview. Use GET /mock-interview.",
     }, 410);

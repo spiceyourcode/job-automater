@@ -2,15 +2,11 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { ArrowRight, Check, Layers, LineChart, Lock, Radar, Sparkles, Workflow, } from "lucide-react";
 import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
 import { LandingProductPreview } from "@/components/marketing/landing-product-preview";
 import { LandingFaq } from "@/components/marketing/landing-faq";
-import { WavesBackground } from "@/components/waves-background";
-import Aurora from "@/components/Aurora";
-import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 const sourceChips = [
     "Remote boards",
     "Company feeds",
@@ -41,104 +37,130 @@ const pipelineSteps = [
 ];
 export function LandingPage() {
     const reduceMotion = useReducedMotion() ?? false;
-    const { resolvedTheme } = useTheme();
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => setMounted(true), []);
-    const isDark = mounted && resolvedTheme === "dark";
-    return (<div className="relative flex min-h-screen flex-col text-foreground">
-      <LandingBackdrop reduceMotion={reduceMotion}/>
-
-      <header className="sticky top-0 z-30 border-b border-border/40 bg-background/70 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4 md:px-10">
-          <Link href="/" className="text-sm font-semibold tracking-tight text-foreground">
-            JobAutomater
-          </Link>
-          <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex" aria-label="Primary">
-            <a href="#features" className="transition-colors hover:text-foreground">
-              Features
-            </a>
-            <a href="#pipeline" className="transition-colors hover:text-foreground">
-              Pipeline
-            </a>
-            <a href="#faq" className="transition-colors hover:text-foreground">
-              FAQ
-            </a>
-          </nav>
-          <div className="flex items-center gap-2" aria-label="Account">
-            <ThemeToggle />
-            <Button asChild variant="ghost" size="sm" className="cursor-pointer">
-              <Link href="/login">Log in</Link>
-            </Button>
-            <Button asChild size="sm" className="cursor-pointer shadow-sm">
-              <Link href="/register">Get started</Link>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      
-      <section className="relative isolate min-h-[min(100svh,920px)] overflow-hidden px-6 pb-20 pt-16 md:px-10 md:pb-28 md:pt-20" aria-labelledby="landing-hero">
-        <HeroAtmosphere reduceMotion={reduceMotion} isDark={isDark}/>
-
-        <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-          <div className="text-center lg:text-left landing-fade-up">
-            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/80 px-4 py-1.5 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
-              <span className="relative flex h-1.5 w-1.5 rounded-full bg-primary">
-                {!reduceMotion && (<span className="absolute inset-0 animate-ping rounded-full bg-primary opacity-60"/>)}
-              </span>
-              Approval-first job automation
-            </p>
-
-            <h1 id="landing-hero" className="text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl md:text-6xl lg:text-[3.35rem] lg:leading-[1.08]">
-              Your job search,{" "}
-              <span className="text-primary">orchestrated.</span>
-            </h1>
-
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground md:text-xl lg:mx-0 mx-auto">
-              Stop juggling tabs and copy-paste. We collect roles, score fit against your CV,
-              draft grounded applications—and wait for your sign-off before anything goes out.
-            </p>
-
-            <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row lg:justify-start justify-center">
-              <Button asChild size="lg" className="group h-12 cursor-pointer px-8">
-                <Link href="/register">
-                  Start free
-                  <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden/>
-                </Link>
+    return (<div className="flex min-h-screen flex-col">
+      <div className="relative flex flex-col bg-zinc-950 text-zinc-100">
+        <header className="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4 md:px-10">
+            <Link href="/" className="text-sm font-semibold tracking-tight text-white">
+              JobAutomater
+            </Link>
+            <nav className="hidden items-center gap-8 text-sm text-zinc-400 md:flex" aria-label="Primary">
+              <a href="#features" className="transition-colors hover:text-white">
+                Features
+              </a>
+              <a href="#pipeline" className="transition-colors hover:text-white">
+                Pipeline
+              </a>
+              <a href="#faq" className="transition-colors hover:text-white">
+                FAQ
+              </a>
+            </nav>
+            <div className="flex items-center gap-2" aria-label="Account">
+              <ThemeToggle />
+              <Button asChild variant="ghost" size="sm" className="cursor-pointer text-zinc-300 hover:bg-white/10 hover:text-white">
+                <Link href="/login">Log in</Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 cursor-pointer border-border/80 bg-background/80 px-8 shadow-sm backdrop-blur-sm">
-                <Link href="/login">Sign in</Link>
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="cursor-pointer border-white/25 bg-transparent text-white hover:bg-white/10"
+              >
+                <Link href="/register">Create account</Link>
               </Button>
             </div>
+          </div>
+        </header>
 
-            <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground lg:justify-start">
-              {["No credit card", "GDPR-conscious", "You approve every apply"].map((t) => (<li key={t} className="flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-primary" aria-hidden/>
-                  {t}
-                </li>))}
+        <section
+          className="relative isolate min-h-[min(100svh,900px)] overflow-hidden px-6 pb-20 pt-12 md:px-10 md:pb-24 md:pt-16"
+          aria-labelledby="landing-hero"
+        >
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(255,255,255,0.12),transparent)]" aria-hidden />
+          <div className="landing-opentrain-grid pointer-events-none absolute inset-0" aria-hidden />
+
+          <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+            <div className="text-center lg:text-left landing-fade-up">
+              <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-sm">
+                <span className="relative flex h-1.5 w-1.5 rounded-full bg-emerald-400">
+                  {!reduceMotion && (
+                    <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-60" />
+                  )}
+                </span>
+                Approval-first job automation
+              </p>
+
+              <h1
+                id="landing-hero"
+                className="text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl md:text-6xl lg:text-[3.25rem] lg:leading-[1.08]"
+              >
+                Your job search, orchestrated.
+              </h1>
+
+              <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-zinc-400 md:text-xl lg:mx-0">
+                Stop juggling tabs and copy-paste. We collect roles, score fit against your CV,
+                draft grounded applications—and wait for your sign-off before anything goes out.
+              </p>
+
+              <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+                <Button
+                  asChild
+                  size="lg"
+                  className="group h-12 cursor-pointer border-0 bg-white px-8 text-zinc-950 hover:bg-zinc-100"
+                >
+                  <Link href="/register">
+                    Start free
+                    <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="h-12 cursor-pointer border-white/20 bg-transparent px-8 text-white hover:bg-white/10"
+                >
+                  <Link href="/login">Sign in</Link>
+                </Button>
+              </div>
+
+              <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-500 lg:justify-start">
+                {["No credit card", "GDPR-conscious", "You approve every apply"].map((t) => (
+                  <li key={t} className="flex items-center gap-1.5">
+                    <Check className="h-3.5 w-3.5 text-emerald-400/90" aria-hidden />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <LandingProductPreview className="lg:justify-self-end" />
+          </div>
+        </section>
+
+        <section
+          className="border-y border-white/10 bg-zinc-900/50 px-6 py-8 md:px-10"
+          aria-label="Supported sources"
+        >
+          <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 sm:flex-row sm:justify-between">
+            <p className="text-xs font-medium uppercase tracking-widest text-zinc-500">
+              Works with your stack
+            </p>
+            <ul className="flex flex-wrap justify-center gap-2">
+              {sourceChips.map((chip) => (
+                <li
+                  key={chip}
+                  className="rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs text-zinc-400"
+                >
+                  {chip}
+                </li>
+              ))}
             </ul>
           </div>
+        </section>
+      </div>
 
-          <LandingProductPreview className="lg:justify-self-end"/>
-        </div>
-      </section>
-
-      
-      <section className="relative z-10 border-y border-border/50 bg-muted/40 px-6 py-8 backdrop-blur-sm md:px-10" aria-label="Supported sources">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 sm:flex-row sm:justify-between">
-          <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-            Works with your stack
-          </p>
-          <ul className="flex flex-wrap justify-center gap-2">
-            {sourceChips.map((chip) => (<li key={chip} className="rounded-full border border-border/60 bg-background/80 px-4 py-1.5 text-xs text-muted-foreground">
-                {chip}
-              </li>))}
-          </ul>
-        </div>
-      </section>
-
-      
-      <section id="features" className="relative z-10 scroll-mt-24 bg-background px-6 py-20 md:px-10 md:py-28" aria-labelledby="features-heading">
+      <div className="bg-background text-foreground">
+      <section id="features" className="relative z-10 scroll-mt-24 px-6 py-20 md:px-10 md:py-28" aria-labelledby="features-heading">
         <div className="mx-auto max-w-6xl">
           <div className="mx-auto mb-14 max-w-2xl text-center">
             <p className="text-xs font-medium uppercase tracking-widest text-primary">
@@ -257,33 +279,7 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
-    </div>);
-}
-function LandingBackdrop({ reduceMotion }: {
-    reduceMotion: boolean;
-}) {
-    return (<div className="pointer-events-none fixed inset-0 -z-20 bg-background" aria-hidden>
-      <div className={`landing-hero-atmosphere absolute inset-0 opacity-60 ${reduceMotion ? "" : "landing-atmosphere-pulse"}`}/>
-    </div>);
-}
-function HeroAtmosphere({ reduceMotion, isDark, }: {
-    reduceMotion: boolean;
-    isDark: boolean;
-}) {
-    const auroraStops = isDark
-        ? ["#3f3f46", "#71717a", "#27272a"]
-        : ["#e5e5e5", "#a3a3a3", "#525252"];
-    return (<div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
-      <motion.div className="landing-mesh landing-hero-atmosphere absolute inset-0 opacity-40" animate={reduceMotion
-            ? {}
-            : {
-                opacity: [0.35, 0.5, 0.35],
-            }} transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}/>
-      <div className="absolute inset-0 h-full min-h-[420px]">
-        <Aurora colorStops={auroraStops} amplitude={0.9} blend={0.48} speed={reduceMotion ? 0 : 0.55} height={0.52} scale={1.05} glow={0.55} brightness={isDark ? 1.1 : 0.85} layers={2} direction="top" mouseInteraction={!reduceMotion} intro={!reduceMotion} opacity={isDark ? 0.85 : 0.65} lightMode={!isDark} paused={reduceMotion} className="h-full w-full"/>
       </div>
-      <WavesBackground lineColor="currentColor" backgroundColor="transparent" waveSpeedX={0.012} waveSpeedY={0.004} waveAmpX={32} waveAmpY={16} xGap={14} yGap={28} friction={0.92} tension={0.003} maxCursorMove={100} className="absolute inset-0 text-foreground opacity-[0.14] dark:opacity-[0.28]"/>
-      <div className="landing-grid absolute inset-0 opacity-[0.35] dark:opacity-[0.45]"/>
     </div>);
 }
 export default LandingPage;

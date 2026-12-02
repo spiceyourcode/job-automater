@@ -108,7 +108,7 @@ export function buildCreateBodyFromCatalog(entry: CatalogEntry, overrides?: Reco
     config: Record<string, unknown>;
 } {
     const userFields = entry.userFields ?? [];
-    const config = { ...entry.config, catalogId: entry.id };
+    const config: Record<string, unknown> = { ...entry.config, catalogId: entry.id };
     if (overrides) {
         for (const [k, v] of Object.entries(overrides)) {
             if (v !== undefined && v !== "")

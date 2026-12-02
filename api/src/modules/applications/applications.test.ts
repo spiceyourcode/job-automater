@@ -562,6 +562,13 @@ describe("mock interview routes", () => {
             assistantText: "Hi there.",
             turnIndex: 0,
             done: false,
+            voiceGatewayUrl: "ws://127.0.0.1:8765/ws",
+            voiceContext: {
+                jobTitle: "Engineer",
+                company: "Acme",
+                sampleQuestions: ["Why us?"],
+                starTitles: ["Launch"],
+            },
         });
         const res = await buildApp().request(`/api/v1/applications/${sampleApp.id}/mock-interview/start`, { method: "POST", headers: { Authorization: await authHeader() } });
         expect(res.status).toBe(201);
