@@ -32,7 +32,43 @@ export const StatefulButton = ({ className, children, disabled, type = "button",
         setBusy(true);
         try {
             await animateLoading();
-            await props.onClick?.(event);
+            if (props.onClick) {
+                await props.onClick(event);
+            }
+            else if (type === "submit") {
+                const form = event.currentTarget.closest("form");
+                if (form) {
+                    const submitted = await new Promise<boolean>((resolve) => {
+                        let settled = false;
+                        const finish = (ok: boolean) => {
+                            if (settled)
+                                return;
+                            settled = true;
+                            resolve(ok);
+                        };
+                        const onSubmit = () => queueMicrotask(() => finish(true));
+                        form.addEventListener("submit", onSubmit, { once: true, capture: true });
+                        try {
+                            if (typeof form.requestSubmit === "function") {
+                                form.requestSubmit();
+                            }
+                            else {
+                                form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+                            }
+                        }
+                        catch {
+                            form.removeEventListener("submit", onSubmit, true);
+                            finish(false);
+                            return;
+                        }
+                        queueMicrotask(() => finish(false));
+                    });
+                    if (!submitted) {
+                        await hideLoader();
+                        return;
+                    }
+                }
+            }
             await animateSuccess();
         }
         catch {

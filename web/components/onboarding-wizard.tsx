@@ -115,50 +115,44 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
         const next = skillsForm.getValues("skills").filter((_, i) => i !== index);
         skillsForm.setValue("skills", next, { shouldValidate: true });
     }
-    function onIdentity(values: z.infer<typeof identitySchema>) {
-        startTransition(async () => {
-            const result = await saveIdentityAction(values);
-            if (!result.ok) {
-                toast.error(result.error);
-                return;
-            }
-            setStep(1);
-        });
+    async function onIdentity(values: z.infer<typeof identitySchema>) {
+        const result = await saveIdentityAction(values);
+        if (!result.ok) {
+            toast.error(result.error);
+            throw new Error(result.error);
+        }
+        setStep(1);
     }
-    function onSkills(values: z.infer<typeof skillsSchema>) {
-        startTransition(async () => {
-            const result = await saveSkillsAction({ technicalSkills: values.skills });
-            if (!result.ok) {
-                toast.error(result.error);
-                return;
-            }
-            setStep(2);
-        });
+    async function onSkills(values: z.infer<typeof skillsSchema>) {
+        const result = await saveSkillsAction({ technicalSkills: values.skills });
+        if (!result.ok) {
+            toast.error(result.error);
+            throw new Error(result.error);
+        }
+        setStep(2);
     }
-    function onPreferences(values: z.infer<typeof preferencesSchema>) {
-        startTransition(async () => {
-            const result = await savePreferencesAction({
-                preferredRoles: values.roles
-                    .split(",")
-                    .map((t) => t.trim())
-                    .filter(Boolean)
-                    .map((title) => ({ title })),
-                preferredLocations: values.locations
-                    .split(",")
-                    .map((c) => c.trim())
-                    .filter(Boolean)
-                    .map((city) => ({ city, remoteOk: values.remoteOk })),
-                salaryMinDollars: values.salaryMinDollars,
-                salaryMaxDollars: values.salaryMaxDollars,
-                employmentTypes: values.employmentTypes,
-                visaStatus: values.visaStatus,
-            });
-            if (!result.ok) {
-                toast.error(result.error);
-                return;
-            }
-            setStep(3);
+    async function onPreferences(values: z.infer<typeof preferencesSchema>) {
+        const result = await savePreferencesAction({
+            preferredRoles: values.roles
+                .split(",")
+                .map((t) => t.trim())
+                .filter(Boolean)
+                .map((title) => ({ title })),
+            preferredLocations: values.locations
+                .split(",")
+                .map((c) => c.trim())
+                .filter(Boolean)
+                .map((city) => ({ city, remoteOk: values.remoteOk })),
+            salaryMinDollars: values.salaryMinDollars,
+            salaryMaxDollars: values.salaryMaxDollars,
+            employmentTypes: values.employmentTypes,
+            visaStatus: values.visaStatus,
         });
+        if (!result.ok) {
+            toast.error(result.error);
+            throw new Error(result.error);
+        }
+        setStep(3);
     }
     function onCv(fileList: FileList | null) {
         const file = fileList?.[0];
@@ -259,7 +253,7 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
                       </FormControl>
                       <FormMessage />
                     </FormItem>)}/>
-                <StatefulButton type="submit" className="w-full cursor-pointer" disabled={isPending}>
+                <StatefulButton type="button" className="w-full cursor-pointer" disabled={isPending} onClick={identityForm.handleSubmit(onIdentity)}>
                   Continue
                   <ChevronRight className="ml-2 h-4 w-4" aria-hidden/>
                 </StatefulButton>
@@ -385,7 +379,7 @@ export function OnboardingWizard({ catalogEntries }: OnboardingWizardProps) {
                     <ChevronLeft className="mr-1 h-4 w-4" aria-hidden/>
                     Back
                   </Button>
-                  <StatefulButton type="submit" className="flex-1 cursor-pointer" disabled={isPending}>
+                  <StatefulButton type="button" className="flex-1 cursor-pointer" disabled={isPending} onClick={preferencesForm.handleSubmit(onPreferences)}>
                     Continue
                   </StatefulButton>
                 </div>
