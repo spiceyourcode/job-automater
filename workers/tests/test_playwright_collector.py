@@ -36,7 +36,9 @@ def test_cards_to_raw_jobs_maps_fields():
         {
             "title": "Senior Engineer",
             "url": "/jobs/1",
+            "company": "Acme Corp",
             "location": "Remote",
+            "salary": "KES 2M – 3M",
             "department": "Eng",
         },
         {"title": "", "url": "", "location": None, "department": None},
@@ -44,8 +46,10 @@ def test_cards_to_raw_jobs_maps_fields():
     jobs = cards_to_raw_jobs(cards, base_url="https://acme.com/careers")
     assert len(jobs) == 1
     assert jobs[0].title == "Senior Engineer"
+    assert jobs[0].company == "Acme Corp"
     assert jobs[0].source_url == "https://acme.com/jobs/1"
     assert jobs[0].raw_data["location"] == "Remote"
+    assert jobs[0].raw_data["salary"] == "KES 2M – 3M"
     assert jobs[0].source_external_id
 
 

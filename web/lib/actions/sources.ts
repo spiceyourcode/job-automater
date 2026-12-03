@@ -58,6 +58,9 @@ const createSchema = z.object({
     jobCardSelector: z.string().optional(),
     titleSelector: z.string().optional(),
     urlSelector: z.string().optional(),
+    companySelector: z.string().optional(),
+    locationSelector: z.string().optional(),
+    salarySelector: z.string().optional(),
     maxPages: z.coerce.number().int().positive().max(20).optional(),
     botToken: z.string().optional(),
     channelId: z.string().optional(),
@@ -204,6 +207,9 @@ export async function createSourceAction(input: z.infer<typeof createSchema>): P
             jobCardSelector: d.jobCardSelector,
             titleSelector: d.titleSelector,
             urlSelector: d.urlSelector || undefined,
+            companySelector: d.companySelector || undefined,
+            locationSelector: d.locationSelector || undefined,
+            salarySelector: d.salarySelector || undefined,
             maxPages: d.maxPages ?? 1,
         };
     }
@@ -220,6 +226,9 @@ export async function createSourceAction(input: z.infer<typeof createSchema>): P
             jobCardSelector: d.jobCardSelector,
             titleSelector: d.titleSelector,
             urlSelector: d.urlSelector || undefined,
+            companySelector: d.companySelector || undefined,
+            locationSelector: d.locationSelector || undefined,
+            salarySelector: d.salarySelector || undefined,
             maxPages: d.maxPages ?? 1,
         };
     }
@@ -323,6 +332,9 @@ const updateSchema = z.object({
     jobCardSelector: z.string().optional(),
     titleSelector: z.string().optional(),
     urlSelector: z.string().optional(),
+    companySelector: z.string().optional(),
+    locationSelector: z.string().optional(),
+    salarySelector: z.string().optional(),
     botToken: z.string().optional(),
     channelId: z.string().optional(),
     messageFilter: z.string().optional(),
@@ -362,6 +374,12 @@ export async function updateSourceAction(input: z.infer<typeof updateSchema> & {
             config.titleSelector = d.titleSelector;
         if (d.urlSelector !== undefined)
             config.urlSelector = d.urlSelector || undefined;
+        if (d.companySelector !== undefined)
+            config.companySelector = d.companySelector || undefined;
+        if (d.locationSelector !== undefined)
+            config.locationSelector = d.locationSelector || undefined;
+        if (d.salarySelector !== undefined)
+            config.salarySelector = d.salarySelector || undefined;
     }
     if (t === "career_page") {
         if (d.jobListPath)
@@ -372,6 +390,12 @@ export async function updateSourceAction(input: z.infer<typeof updateSchema> & {
             config.titleSelector = d.titleSelector;
         if (d.urlSelector !== undefined)
             config.urlSelector = d.urlSelector || undefined;
+        if (d.companySelector !== undefined)
+            config.companySelector = d.companySelector || undefined;
+        if (d.locationSelector !== undefined)
+            config.locationSelector = d.locationSelector || undefined;
+        if (d.salarySelector !== undefined)
+            config.salarySelector = d.salarySelector || undefined;
     }
     if (t === "telegram") {
         if (d.botToken)

@@ -12,6 +12,18 @@ from collectors.base import RawJob
 logger = logging.getLogger(__name__)
 
 
+async def _inner_text_in_card(card: Any, selector: str) -> str | None:
+    """Read trimmed inner_text from the first match of selector within a card."""
+    try:
+        el = card.locator(selector).first
+        if await el.count() > 0:
+            text = (await el.inner_text()).strip()
+            return text or None
+    except Exception:
+        pass
+    return None
+
+
 def cards_to_raw_jobs(
     cards: list[dict[str, str | None]],
     *,
@@ -22,7 +34,9 @@ def cards_to_raw_jobs(
     for card in cards:
         title = (card.get("title") or "").strip() or None
         href = (card.get("url") or "").strip() or None
+        company = (card.get("company") or "").strip() or None
         location = (card.get("location") or "").strip() or None
+        salary = (card.get("salary") or "").strip() or None
         department = (card.get("department") or "").strip() or None
         if href:
             href = urljoin(base_url, href)
@@ -36,12 +50,14 @@ def cards_to_raw_jobs(
                 source_external_id=source_id,
                 source_url=href or base_url,
                 title=title,
-                company=None,
+                company=company,
                 dedup_parts=[(title or "").lower(), href or ""],
                 raw_data={
                     "title": title,
                     "url": href,
+                    "company": company,
                     "location": location,
+                    "salary": salary,
                     "department": department,
                     "snippet": snippet,
                     "description": snippet,
@@ -58,7 +74,9 @@ async def extract_cards_with_playwright(
     job_card_selector: str,
     title_selector: str,
     url_selector: str | None = None,
+    company_selector: str | None = None,
     location_selector: str | None = None,
+    salary_selector: str | None = None,
     department_selector: str | None = None,
 ) -> list[dict[str, str | None]]:
     """
@@ -73,7 +91,9 @@ async def extract_cards_with_playwright(
         card = cards_loc.nth(i)
         title = None
         url = None
+        company = None
         location = None
+        salary = None
         department = None
         try:
             title_el = card.locator(title_selector).first
@@ -94,13 +114,12 @@ async def extract_cards_with_playwright(
                     url = href or (await url_el.inner_text()).strip()
             except Exception:                
                 pass
+        if company_selector:
+            company = await _inner_text_in_card(card, company_selector)
         if location_selector:
-            try:
-                loc_el = card.locator(location_selector).first
-                if await loc_el.count() > 0:
-                    location = (await loc_el.inner_text()).strip()
-            except Exception:                
-                pass
+            location = await _inner_text_in_card(card, location_selector)
+        if salary_selector:
+            salary = await _inner_text_in_card(card, salary_selector)
         if department_selector:
             try:
                 dept_el = card.locator(department_selector).first
@@ -121,7 +140,9 @@ async def extract_cards_with_playwright(
                 {
                     "title": title,
                     "url": url,
+                    "company": company,
                     "location": location,
+                    "salary": salary,
                     "department": department,
                     "snippet": snippet,
                 }
@@ -135,7 +156,9 @@ async def scrape_paginated_list(
     job_card_selector: str,
     title_selector: str,
     url_selector: str | None = None,
+    company_selector: str | None = None,
     location_selector: str | None = None,
+    salary_selector: str | None = None,
     department_selector: str | None = None,
     wait_for_selector: str | None = None,
     pagination_next_selector: str | None = None,
@@ -189,7 +212,9 @@ async def scrape_paginated_list(
                     job_card_selector=job_card_selector,
                     title_selector=title_selector,
                     url_selector=url_selector,
+                    company_selector=company_selector,
                     location_selector=location_selector,
+                    salary_selector=salary_selector,
                     department_selector=department_selector,
                 )
                 all_cards.extend(cards)

@@ -220,7 +220,11 @@ def extract_heuristic(
         conf["title"] = 0.9 if title else 0.2
         conf["company"] = 0.75 if extracted else 0.35
         conf["description"] = 0.65 if description else 0.15
-        blob = f"{title} {description} {location or ''} {department or ''}"
+        salary_text = raw_data.get("salary")
+        blob = (
+            f"{title} {description} {location or ''} {department or ''} "
+            f"{salary_text or ''}"
+        )
         is_remote, remote_type = _remote_flags(blob)
         salary_min, salary_max = _parse_salary_cents(blob)
         tags = _tags_from_text(blob)

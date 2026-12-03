@@ -306,6 +306,9 @@ describe("createSourceBodySchema", () => {
                 startUrl: "https://jobs.example.com/list",
                 jobCardSelector: ".card",
                 titleSelector: "h2",
+                companySelector: ".co",
+                locationSelector: ".loc",
+                salarySelector: ".pay",
                 maxPages: 3,
             },
         });

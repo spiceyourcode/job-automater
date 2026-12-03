@@ -40,8 +40,14 @@ class CareerPageCollector(BaseCollector):
             job_card_selector=job_card,
             title_selector=title_sel,
             url_selector=(str(config["urlSelector"]) if config.get("urlSelector") else None),
+            company_selector=(
+                str(config["companySelector"]) if config.get("companySelector") else None
+            ),
             location_selector=(
                 str(config["locationSelector"]) if config.get("locationSelector") else None
+            ),
+            salary_selector=(
+                str(config["salarySelector"]) if config.get("salarySelector") else None
             ),
             department_selector=(
                 str(config["departmentSelector"])

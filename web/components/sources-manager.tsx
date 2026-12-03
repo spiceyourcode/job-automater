@@ -35,6 +35,9 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
     const [jobCardSelector, setJobCardSelector] = useState(".job-card");
     const [titleSelector, setTitleSelector] = useState(".job-title a");
     const [urlSelector, setUrlSelector] = useState("");
+    const [companySelector, setCompanySelector] = useState("");
+    const [locationSelector, setLocationSelector] = useState("");
+    const [salarySelector, setSalarySelector] = useState("");
     const [botToken, setBotToken] = useState("");
     const [channelId, setChannelId] = useState("");
     const [messageFilter, setMessageFilter] = useState("");
@@ -57,6 +60,9 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
         setJobCardSelector(".job-card");
         setTitleSelector(".job-title a");
         setUrlSelector("");
+        setCompanySelector("");
+        setLocationSelector("");
+        setSalarySelector("");
         setBotToken("");
         setChannelId("");
         setMessageFilter("");
@@ -107,6 +113,9 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
         setJobCardSelector(String(cfg.jobCardSelector ?? ".job-card"));
         setTitleSelector(String(cfg.titleSelector ?? ".job-title a"));
         setUrlSelector(String(cfg.urlSelector ?? ""));
+        setCompanySelector(String(cfg.companySelector ?? ""));
+        setLocationSelector(String(cfg.locationSelector ?? ""));
+        setSalarySelector(String(cfg.salarySelector ?? ""));
         setBotToken("");
         setChannelId(String(cfg.channelId ?? ""));
         setMessageFilter(String(cfg.messageFilter ?? ""));
@@ -138,6 +147,15 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
                         : undefined,
                     urlSelector: sourceType === "playwright" || sourceType === "career_page"
                         ? urlSelector || undefined
+                        : undefined,
+                    companySelector: sourceType === "playwright" || sourceType === "career_page"
+                        ? companySelector || undefined
+                        : undefined,
+                    locationSelector: sourceType === "playwright" || sourceType === "career_page"
+                        ? locationSelector || undefined
+                        : undefined,
+                    salarySelector: sourceType === "playwright" || sourceType === "career_page"
+                        ? salarySelector || undefined
                         : undefined,
                     botToken: sourceType === "telegram" && botToken ? botToken : undefined,
                     channelId: sourceType === "telegram" ? channelId : undefined,
@@ -172,6 +190,15 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
                     : undefined,
                 urlSelector: sourceType === "playwright" || sourceType === "career_page"
                     ? urlSelector || undefined
+                    : undefined,
+                companySelector: sourceType === "playwright" || sourceType === "career_page"
+                    ? companySelector || undefined
+                    : undefined,
+                locationSelector: sourceType === "playwright" || sourceType === "career_page"
+                    ? locationSelector || undefined
+                    : undefined,
+                salarySelector: sourceType === "playwright" || sourceType === "career_page"
+                    ? salarySelector || undefined
                     : undefined,
                 botToken: sourceType === "telegram" ? botToken : undefined,
                 channelId: sourceType === "telegram" ? channelId : undefined,
@@ -332,6 +359,18 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
                     <Label htmlFor="url-sel">URL selector (optional)</Label>
                     <Input id="url-sel" value={urlSelector} onChange={(e) => setUrlSelector(e.target.value)} placeholder=".job-title a"/>
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company-sel">Company selector (optional)</Label>
+                    <Input id="company-sel" value={companySelector} onChange={(e) => setCompanySelector(e.target.value)} placeholder=".job-company"/>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="location-sel">Location selector (optional)</Label>
+                    <Input id="location-sel" value={locationSelector} onChange={(e) => setLocationSelector(e.target.value)} placeholder=".job-location"/>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="salary-sel">Salary selector (optional)</Label>
+                    <Input id="salary-sel" value={salarySelector} onChange={(e) => setSalarySelector(e.target.value)} placeholder=".job-salary"/>
+                  </div>
                 </>)}
               {sourceType === "career_page" && (<>
                   <div className="space-y-2">
@@ -349,6 +388,22 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
                   <div className="space-y-2">
                     <Label htmlFor="career-title">Title selector</Label>
                     <Input id="career-title" value={titleSelector} onChange={(e) => setTitleSelector(e.target.value)} required placeholder=".job-title a"/>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="career-url-sel">URL selector (optional)</Label>
+                    <Input id="career-url-sel" value={urlSelector} onChange={(e) => setUrlSelector(e.target.value)} placeholder=".job-title a"/>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="career-company-sel">Company selector (optional)</Label>
+                    <Input id="career-company-sel" value={companySelector} onChange={(e) => setCompanySelector(e.target.value)} placeholder=".job-company"/>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="career-location-sel">Location selector (optional)</Label>
+                    <Input id="career-location-sel" value={locationSelector} onChange={(e) => setLocationSelector(e.target.value)} placeholder=".job-location"/>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="career-salary-sel">Salary selector (optional)</Label>
+                    <Input id="career-salary-sel" value={salarySelector} onChange={(e) => setSalarySelector(e.target.value)} placeholder=".job-salary"/>
                   </div>
                 </>)}
               {sourceType === "telegram" && (<>
