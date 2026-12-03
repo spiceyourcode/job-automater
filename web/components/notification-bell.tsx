@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarClock, FileCheck, MailCheck, Sparkles, TriangleAlert, Trophy, XCircle, type LucideIcon, } from "lucide-react";
+import { Bell, CalendarClock, FileCheck, LogIn, MailCheck, Newspaper, Sparkles, TriangleAlert, Trophy, XCircle, type LucideIcon, } from "lucide-react";
 import { listNotificationsAction, markAllNotificationsReadAction, markNotificationReadAction, type NotificationItem, } from "@/lib/actions/notifications";
 import { AnimatedList } from "@/components/ui/animated-list";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,9 @@ const ICONS: Record<string, LucideIcon> = {
     application_confirmation: MailCheck,
     docs_ready: FileCheck,
     submit_failed: TriangleAlert,
+    followup_reminder: CalendarClock,
+    weekly_digest: Newspaper,
+    security_login: LogIn,
 };
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 function relativeTime(iso: string): string {
@@ -40,6 +43,10 @@ function hrefFor(n: NotificationItem): string | null {
     const applicationId = typeof data.application_id === "string" ? data.application_id : null;
     if (n.type === "high_match")
         return jobId ? `/jobs?job=${jobId}` : null;
+    if (n.type === "security_login")
+        return "/settings/notifications";
+    if (n.type === "weekly_digest")
+        return "/applications";
     if (applicationId)
         return `/applications/${applicationId}/review`;
     return null;

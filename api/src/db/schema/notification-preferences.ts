@@ -15,10 +15,14 @@ export const DEFAULT_NOTIFICATION_PREFS: Record<string, ChannelPref> = {
     docs_ready: { inApp: true, email: false, slack: false, telegram: false },
     application_confirmation: {
         inApp: true,
-        email: false,
+        email: true,
         slack: false,
         telegram: false,
     },
+    submit_failed: { inApp: true, email: true, slack: false, telegram: false },
+    followup_reminder: { inApp: true, email: true, slack: false, telegram: false },
+    weekly_digest: { inApp: true, email: true, slack: false, telegram: false },
+    security_login: { inApp: true, email: true, slack: false, telegram: false },
 };
 export const notificationPreferences = pgTable("notification_preferences", {
     id: uuid("id").primaryKey().defaultRandom(),

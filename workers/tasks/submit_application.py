@@ -167,6 +167,28 @@ def process_submit_application(payload: dict[str, Any]) -> dict[str, Any]:
                 external_application_id=result.external_application_id,
                 confirmation_screenshot_url=shot_key,
             )
+            try:
+                insert_notification(
+                    conn,
+                    user_id=job.user_id,
+                    type_="application_confirmation",
+                    title="Application submitted",
+                    message=(
+                        f"{job_row.get('title') or 'Your application'} at "
+                        f"{job_row.get('company') or 'the company'} was submitted"
+                    ),
+                    data={
+                        "application_id": job.application_id,
+                        "job_id": str(app_row["job_id"]),
+                        "submitted_via": result.submitted_via,
+                    },
+                    priority=1,
+                )
+            except Exception:
+                logger.exception(
+                    "submit_success_notify_failed application_id=%s",
+                    job.application_id,
+                )
             logger.info(
                 "submit_ok application_id=%s via=%s",
                 job.application_id,

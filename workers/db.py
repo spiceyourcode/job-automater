@@ -829,7 +829,13 @@ def insert_notification(
         row = cur.fetchone()
         assert row is not None
         nid = str(row["id"])
-    _maybe_dispatch_webhooks(conn, user_id=user_id, type_=type_, title=title)
+    _maybe_dispatch_notification_channels(
+        conn,
+        user_id=user_id,
+        type_=type_,
+        title=title,
+        message=message,
+    )
     try:
         from tasks.realtime import publish_event
 
@@ -845,14 +851,9 @@ def insert_notification(
     return nid
 
 
-def _maybe_dispatch_webhooks(
-    conn: psycopg.Connection,
-    *,
-    user_id: str,
-    type_: str,
-    title: str,
-) -> None:
-    """POST Slack/Telegram if enabled. Never logs URL or payload (HG-8)."""
+def _load_notification_pref_row(
+    conn: psycopg.Connection, user_id: str
+) -> dict[str, Any] | None:
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -864,19 +865,58 @@ def _maybe_dispatch_webhooks(
             (user_id,),
         )
         row = cur.fetchone()
-    if not row:
-        return
-    prefs = row.get("preferences") or {}
+    return dict(row) if row else None
+
+
+def _parse_preferences(raw: Any) -> dict[str, Any]:
+    prefs = raw or {}
     if isinstance(prefs, str):
         try:
             prefs = json.loads(prefs)
         except json.JSONDecodeError:
             prefs = {}
-    channel = prefs.get(type_) or {}
-    if channel.get("slack") and row.get("slack_webhook_url"):
-        _post_webhook(str(row["slack_webhook_url"]), title, "slack")
-    if channel.get("telegram") and row.get("telegram_webhook_url"):
-        _post_webhook(str(row["telegram_webhook_url"]), title, "telegram")
+    return prefs if isinstance(prefs, dict) else {}
+
+
+def _maybe_dispatch_notification_channels(
+    conn: psycopg.Connection,
+    *,
+    user_id: str,
+    type_: str,
+    title: str,
+    message: str,
+) -> None:
+    """Email (Resend), Slack, Telegram — gated by user prefs. Never logs secrets (HG-8)."""
+    from lib.notification_prefs import resolve_channel_pref
+    from lib.resend_mail import send_resend_email
+
+    from config import settings
+
+    row = _load_notification_pref_row(conn, user_id)
+    prefs = _parse_preferences(row.get("preferences") if row else None)
+
+    summary = f"{title}\n{message}".strip() if message else title
+
+    # weekly_digest sends its own long-form email from the digest task.
+    if type_ != "weekly_digest" and resolve_channel_pref(prefs, type_, "email"):
+        contact = load_user_contact(conn, user_id)
+        if contact and contact.get("email"):
+            app_url = (settings.app_url or "").strip()
+            body = summary
+            if app_url:
+                body = f"{summary}\n\nOpen JobAutomater: {app_url}/settings/notifications"
+            send_resend_email(
+                to=str(contact["email"]),
+                subject=title,
+                text=body,
+            )
+
+    if not row:
+        return
+    if resolve_channel_pref(prefs, type_, "slack") and row.get("slack_webhook_url"):
+        _post_webhook(str(row["slack_webhook_url"]), summary, "slack")
+    if resolve_channel_pref(prefs, type_, "telegram") and row.get("telegram_webhook_url"):
+        _post_webhook(str(row["telegram_webhook_url"]), summary, "telegram")
 
 
 def _post_webhook(url: str, title: str, channel: str) -> None:

@@ -11,7 +11,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
-import httpx
 import redis
 from pydantic import BaseModel, ValidationError
 
@@ -114,30 +113,9 @@ def _claim_week(user_id: str, week_key: str) -> bool:
 
 
 def _send_mail(to: str, subject: str, text: str) -> None:
-    key = (settings.resend_api_key or "").strip()
-    if not key:
-        logger.info("digest_mail_skipped reason=no_resend_key subject_len=%s", len(subject))
-        return
-    try:
-        response = httpx.post(
-            "https://api.resend.com/emails",
-            headers={
-                "authorization": f"Bearer {key}",
-                "content-type": "application/json",
-            },
-            json={
-                "from": settings.email_from,
-                "to": [to],
-                "subject": subject,
-                "text": text,
-            },
-            timeout=10.0,
-        )
-        response.raise_for_status()
-    except Exception:
-        logger.warning("digest_mail_failed")
-        return
-    logger.info("digest_sent subject_len=%s text_len=%s", len(subject), len(text))
+    from lib.resend_mail import send_resend_email
+
+    send_resend_email(to=to, subject=subject, text=text)
 
 
 def load_digest_stats(conn: Any, user_id: str, since: datetime) -> DigestStats:
@@ -248,11 +226,19 @@ def process_weekly_digest(
                 continue
             stats = load_digest_stats(conn, user_id, since)
             text = render_digest(stats)
-            _send_mail(
-                str(user["email"]),
-                "Your JobAutomater weekly digest",
-                text,
+            from db import _load_notification_pref_row, _parse_preferences
+            from lib.notification_prefs import resolve_channel_pref
+
+            pref_row = _load_notification_pref_row(conn, user_id)
+            prefs = _parse_preferences(
+                pref_row.get("preferences") if pref_row else None
             )
+            if resolve_channel_pref(prefs, "weekly_digest", "email"):
+                _send_mail(
+                    str(user["email"]),
+                    "Your JobAutomater weekly digest",
+                    text,
+                )
             try:
                 insert_notification(
                     conn,

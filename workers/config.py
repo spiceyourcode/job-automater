@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     resend_api_key: str = ""
     email_from: str = "noreply@jobautomater.local"
+    app_url: str = "http://localhost:3000"
     sentry_worker_dsn: str = ""
     node_env: str = "development"
 

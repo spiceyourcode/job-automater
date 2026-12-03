@@ -59,6 +59,23 @@ export function verificationEmail(params: {
         html: `<p>Verify your email:</p><p><a href="${params.verifyUrl}">Confirm email</a></p><p>This link expires in 24 hours.</p>`,
     };
 }
+export function notificationEmail(params: {
+    to: string;
+    subject: string;
+    title: string;
+    message: string;
+    appUrl: string;
+}): MailMessage {
+    const lines = [params.title, params.message, "", `Open JobAutomater: ${params.appUrl}`].filter(Boolean);
+    const text = lines.join("\n");
+    const html = `<p><strong>${params.title}</strong></p><p>${params.message}</p><p><a href="${params.appUrl}">Open JobAutomater</a></p>`;
+    return {
+        to: params.to,
+        subject: params.subject,
+        text,
+        html,
+    };
+}
 export function passwordResetEmail(params: {
     to: string;
     resetUrl: string;

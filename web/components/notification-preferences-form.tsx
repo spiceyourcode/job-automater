@@ -8,7 +8,11 @@ const LABELS: Record<string, string> = {
     offer: "Offers",
     rejection: "Rejections",
     docs_ready: "Documents ready",
-    application_confirmation: "Application confirmations",
+    application_confirmation: "Application submitted",
+    submit_failed: "Submission failures",
+    followup_reminder: "Follow-up reminders",
+    weekly_digest: "Weekly digest",
+    security_login: "Sign-in alerts",
 };
 export function NotificationPreferencesForm() {
     const [pending, startTransition] = useTransition();

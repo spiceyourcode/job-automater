@@ -8,9 +8,10 @@ import * as schema from "../../db/schema/index.js";
 import { users, userSessions, workspaces, workspaceMembers, authTokens, } from "../../db/schema/index.js";
 import type { WorkspaceRole } from "../../db/schema/workspaces.js";
 import { env } from "../../env.js";
-import { signAccessToken } from "../../lib/jwt.js";
+import { signAccessToken, verifyAccessToken } from "../../lib/jwt.js";
 import { generateAuthActionToken, generateRefreshToken, hashToken, refreshTokenExpiry, emailVerifyExpiry, passwordResetExpiry, } from "../../lib/token.js";
 import { passwordResetEmail, sendMail, verificationEmail, } from "../../lib/mailer.js";
+import { describeLoginContext, notifyUser } from "../../lib/notifications.js";
 import { buildAuthorizeUrl, createOAuthState, fetchOAuthProfile, isOAuthConfigured, pkcePair, type OAuthProvider, } from "../../lib/oauth.js";
 import { saveOAuthState, takeOAuthState } from "../../lib/oauth-state.js";
 import { createClient } from "redis";
@@ -202,7 +203,7 @@ export const login = async (body: LoginBody, userAgent?: string | null, rawIp?: 
     const valid = await compare(body.password, hashToCompare);
     if (!user || !valid)
         throw new AuthError();
-    return await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
         const membership = await resolveMembership(tx, user.id, user.email);
         const tokens = await issueTokens(tx, user.id, user.email, membership.role, membership.workspaceId, userAgent, ipAddress);
         await tx
@@ -224,6 +225,17 @@ export const login = async (body: LoginBody, userAgent?: string | null, rawIp?: 
             tokens,
         };
     });
+    void notifyUser({
+        userId: outcome.user.id,
+        type: "security_login",
+        title: "New sign-in",
+        message: describeLoginContext(userAgent, ipAddress ?? null),
+        data: { via: "password" },
+        priority: 0,
+    }).catch(() => {
+        console.warn("login_notify_failed");
+    });
+    return outcome;
 };
 export const refresh = async (rawToken: string, userAgent?: string | null, rawIp?: string | null): Promise<TokenPair> => {
     const ipAddress = parseClientIp(rawIp);
@@ -597,6 +609,22 @@ export async function completeOAuth(provider: OAuthProvider, params: {
             .where(eq(users.id, user.id));
         return tokens;
     });
+    try {
+        const payload = await verifyAccessToken(result.accessToken);
+        void notifyUser({
+            userId: payload.sub,
+            type: "security_login",
+            title: "New sign-in",
+            message: describeLoginContext(userAgent, ipAddress ?? null),
+            data: { via: `oauth_${provider}` },
+            priority: 0,
+        }).catch(() => {
+            console.warn("oauth_login_notify_failed");
+        });
+    }
+    catch {
+        console.warn("oauth_login_notify_skip");
+    }
     const exchangeCode = generateAuthActionToken();
     const redis = createClient({ url: env.redisUrl });
     await redis.connect();
