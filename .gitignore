@@ -71,6 +71,7 @@ data/
 .agent-settings/
 .agents/
 .cursor/
+agents/
 active/
 AGENTS.md
 CLAUDE.md

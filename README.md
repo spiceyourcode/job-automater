@@ -144,3 +144,7 @@ GitHub Actions runs those three jobs on `main` (see `.github/workflows/ci.yml`).
 | Database | `docs/Backend_Schema.md` |
 | UI | `docs/UIUX_Design.md` |
 | Ops | `docs/runbooks/` |
+
+## Coding agents (Cursor)
+
+Local only (gitignored): `agents/` and `.cursor/rules|skills/` for agent entry, skills, and hard gates. Not in the remote repo for now.

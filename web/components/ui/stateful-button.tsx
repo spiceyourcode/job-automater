@@ -13,16 +13,32 @@ export const StatefulButton = ({ className, children, disabled, type = "button",
     const [scope, animate] = useAnimate();
     const reduceMotion = useReducedMotion();
     const [busy, setBusy] = React.useState(false);
+    const mountedRef = React.useRef(true);
+    React.useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
     const compact = size === "sm" || size === "xs" || size === "icon" || size === "icon-sm" || size === "icon-xs";
+    const canAnimate = () => mountedRef.current && scope.current != null;
     const animateLoading = async () => {
+        if (!canAnimate())
+            return;
         await animate(".loader", { width: compact ? "16px" : "20px", scale: 1, display: "block" }, { duration: reduceMotion ? 0 : 0.2 });
     };
     const hideLoader = async () => {
+        if (!canAnimate())
+            return;
         await animate(".loader", { width: "0px", scale: 0, display: "none" }, { duration: reduceMotion ? 0 : 0.2 });
     };
     const animateSuccess = async () => {
         await hideLoader();
+        if (!canAnimate())
+            return;
         await animate(".check", { width: compact ? "16px" : "20px", scale: 1, display: "block" }, { duration: reduceMotion ? 0 : 0.2 });
+        if (!canAnimate())
+            return;
         await animate(".check", { width: "0px", scale: 0, display: "none" }, { delay: reduceMotion ? 0 : 2, duration: reduceMotion ? 0 : 0.2 });
     };
     const handleClick = async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -75,7 +91,9 @@ export const StatefulButton = ({ className, children, disabled, type = "button",
             await hideLoader();
         }
         finally {
-            setBusy(false);
+            if (mountedRef.current) {
+                setBusy(false);
+            }
         }
     };
     return (<motion.button layout ref={scope} type={type === "submit" ? "button" : type} disabled={disabled || busy} aria-busy={busy} className={cn(buttonVariants({ variant, size }), !compact && "min-w-[120px]", "cursor-pointer", className)} onClick={handleClick}>
