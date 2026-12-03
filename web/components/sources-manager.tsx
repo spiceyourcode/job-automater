@@ -92,6 +92,7 @@ export function SourcesManager({ initialSources, catalogEntries }: Props) {
             return;
         }
         const cfg = s.config ?? {};
+        setPanel("advanced");
         setEditingId(s.id);
         setShowForm(true);
         setSourceType(s.sourceType as SourceType);
