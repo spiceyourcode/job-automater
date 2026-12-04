@@ -71,25 +71,35 @@ export function parseCvDocument(text: string): CvDocumentModel {
     let subtitle = "";
     const contact: string[] = [];
     const sections: CvSection[] = [];
-    let current: CvSection | null = null;
+    const stack: CvSection[] = [];
     let mode: "start" | "contact" | "body" = "start";
 
-    const flush = () => {
-        if (current && current.items.length > 0)
-            sections.push(current);
-        current = null;
+    const closeSection = () => {
+        const last = stack.pop();
+        if (last && last.items.length > 0)
+            sections.push(last);
     };
 
-    const startSection = (heading: string): CvSection | null => {
-        flush();
+    const openSection = (heading: string): boolean => {
+        closeSection();
         const title = stripHeadingMarks(heading).replace(/-+$/g, "").trim();
         if (!title || title.toLowerCase() === "contact") {
             mode = "contact";
-            return null;
+            return false;
         }
         mode = "body";
-        current = { heading: title, kind: headingKind(title), items: [] };
-        return current;
+        stack.push({ heading: title, kind: headingKind(title), items: [] });
+        return true;
+    };
+
+    const addItem = (item: string) => {
+        const last = stack[stack.length - 1];
+        if (last)
+            last.items.push(item);
+        else {
+            openSection("Professional Summary");
+            stack[stack.length - 1]?.items.push(item);
+        }
     };
 
     for (const raw of lines) {
@@ -114,7 +124,7 @@ export function parseCvDocument(text: string): CvDocumentModel {
                 continue;
             }
             if (isHeadingLine(line)) {
-                startSection(line);
+                openSection(line);
                 continue;
             }
         }
@@ -125,7 +135,7 @@ export function parseCvDocument(text: string): CvDocumentModel {
                 continue;
             }
             if (isHeadingLine(line) && !/^contact$/i.test(stripHeadingMarks(line))) {
-                startSection(line);
+                openSection(line);
                 continue;
             }
             for (const part of line.replace(/^[-*]\s*/, "").split("|")) {
@@ -137,25 +147,16 @@ export function parseCvDocument(text: string): CvDocumentModel {
         }
 
         if (isHeadingLine(line)) {
-            startSection(line);
+            openSection(line);
             continue;
         }
 
         const item = stripHeadingMarks(line);
         if (!item)
             continue;
-        if (current) {
-            current.items.push(item);
-            continue;
-        }
-        if (!subtitle && line.length < 120 && / at | — | - /.test(line)) {
-            subtitle = line;
-            continue;
-        }
-        const created = startSection("Professional Summary");
-        created?.items.push(item);
+        addItem(item);
     }
-    flush();
+    closeSection();
 
     return {
         name: name || "Candidate",
