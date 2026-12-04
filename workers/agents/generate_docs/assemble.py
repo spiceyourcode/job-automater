@@ -317,7 +317,11 @@ def assemble_sections(
 
     candidates.sort(key=lambda x: -x[3])
     for text, cid, section, _score in candidates:
-        add_line(text, cid, section)
+        # Renderers split multiline blocks into separate bullets with prefixes.
+        # Add one trace per line so HG-9 substring checks still match output.
+        pieces = [p.strip() for p in text.split("\n") if p.strip()] or [text]
+        for piece in pieces:
+            add_line(piece, cid, section)
 
     if want_section("summary") and not sections["summary"]:
         for text, cid, section, _score in candidates:
