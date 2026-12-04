@@ -66,19 +66,21 @@ def generate_from_chunks(
         contact_lines=contact_lines,
     )
 
-    lead, support = cover_pick[0], cover_pick[1]
+    highlights = cover_pick if len(cover_pick) >= 2 else [cover_pick[0], cover_pick[0]]
     cover_letter = render_cover_letter(
         template=cl_template,
         name=name_line,
         job_title=job_title,
         company=company,
-        lead=lead,
-        support=support,
+        lead=highlights[0],
+        support=highlights[1] if len(highlights) > 1 else highlights[0],
+        highlights=highlights,
+        job=job,
     )
 
     return {
         "tailored_cv": tailored_cv,
         "cover_letter": cover_letter,
         "bullet_traces": traces,
-        "model_used": f"heuristic-docs-v3:{cv_template}",
+        "model_used": f"heuristic-docs-v4:{cv_template}",
     }

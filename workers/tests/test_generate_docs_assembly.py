@@ -76,9 +76,13 @@ def test_cover_letter_not_cert_only():
         job=JOB,
         profile=PROFILE,
         contact=CONTACT,
+        cl_template="classic",
     )
     pack = validate_generated(docs)
     assert_grounded_in_chunks(pack, FRANKLINE_CHUNKS)
     assert "CyberTalents" not in pack.cover_letter or "Django" in pack.cover_letter
     assert "●" not in pack.cover_letter
     assert "fundamentals of generative" not in pack.tailored_cv.lower().split("work experience")[0]
+    assert len(pack.cover_letter) > 280
+    assert "Relevant experience" in pack.cover_letter
+    assert pack.cover_letter.lower().count("django") >= 1 or "postgresql" in pack.cover_letter.lower()

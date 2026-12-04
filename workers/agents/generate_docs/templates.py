@@ -118,14 +118,19 @@ def render_cover_letter(
     company: str,
     lead: str,
     support: str,
+    highlights: list[str] | None = None,
+    job: dict | None = None,
 ) -> str:
-    """Render CL; lead/support must appear verbatim (HG-9)."""
+    """Render CL; highlighted lines must appear verbatim (HG-9)."""
+    hs = [h for h in (highlights or [lead, support]) if h and str(h).strip()]
+    if len(hs) < 2:
+        hs = [lead, support]
     t = normalize_cl_template(template)
     if t == "classic":
-        return _cl_classic(name, job_title, company, lead, support)
+        return _cl_classic(name, job_title, company, hs, job=job)
     if t == "minimal":
-        return _cl_minimal(name, job_title, company, lead, support)
-    return _cl_modern(name, job_title, company, lead, support)
+        return _cl_minimal(name, job_title, company, hs, job=job)
+    return _cl_modern(name, job_title, company, hs, job=job)
 
 
 def _cv_modern(
@@ -157,7 +162,12 @@ def _cv_modern(
             normed = [_normalize_bullet(b) for b in bullets]
             parts.append(", ".join(normed))
         else:
-            parts.extend(f"- {_normalize_bullet(b)}" for b in bullets)
+            for b in bullets:
+                if "\n" in b:
+                    parts.append("")
+                    parts.extend(f"- {_normalize_bullet(p)}" for p in b.split("\n") if p.strip())
+                else:
+                    parts.append(f"- {_normalize_bullet(b)}")
     return "\n".join(parts)
 
 
@@ -186,8 +196,15 @@ def _cv_classic(
         elif key == "skills":
             lines.append(", ".join(bullets))
         else:
-            for i, b in enumerate(bullets, start=1):
-                lines.append(f"{i}. {b}")
+            idx = 1
+            for b in bullets:
+                if "\n" in b:
+                    lines.append("")
+                    lines.extend(b.split("\n"))
+                    lines.append("")
+                else:
+                    lines.append(f"{idx}. {b}")
+                    idx += 1
     return "\n".join(lines)
 
 
@@ -218,43 +235,104 @@ def _cv_minimal(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _cl_modern(
-    name: str, job_title: str, company: str, lead: str, support: str
-) -> str:
-    lead_c = _normalize_bullet(lead)
-    support_c = _normalize_bullet(support)
+def _job_hook(job: dict | None, company: str, job_title: str) -> str:
+    if not job:
+        return (
+            f"I am applying for the {job_title} role at {company} and would like to "
+            f"contribute hands-on delivery across your stack."
+        )
+    desc = str(job.get("description") or "")[:400].strip()
+    if desc:
+        snippet = re.sub(r"\s+", " ", desc)
+        return (
+            f"I am applying for the {job_title} role at {company}. "
+            f"Your posting emphasizes work such as: {snippet}"
+        )
     return (
-        f"Dear Hiring Team at {company},\n\n"
-        f"I am writing to apply for the {job_title} position. "
-        f"In recent work, {lead_c}\n\n"
-        f"A related highlight is that {support_c}\n\n"
-        f"I would welcome the opportunity to discuss how this background supports "
-        f"your goals at {company}.\n\n"
-        f"Sincerely,\n{name}"
+        f"I am applying for the {job_title} role at {company} and am motivated by "
+        f"shipping reliable APIs, data-backed features, and tested releases."
     )
+
+
+def _cl_modern(
+    name: str,
+    job_title: str,
+    company: str,
+    highlights: list[str],
+    *,
+    job: dict | None = None,
+) -> str:
+    hs = [_normalize_bullet(h) for h in highlights[:4]]
+    p1 = _job_hook(job, company, job_title)
+    body = [f"Dear Hiring Team at {company},", "", p1 + "."]
+    if hs:
+        body += ["", f"In recent work, {hs[0]}"]
+    if len(hs) > 1:
+        body += ["", f"A related strength is that {hs[1]}"]
+    if len(hs) > 2:
+        body += ["", f"Another highlight: {hs[2]}"]
+    if len(hs) > 3:
+        body += ["", f"Additionally, {hs[3]}"]
+    body += [
+        "",
+        f"I would welcome the opportunity to discuss how this background supports "
+        f"{company}'s goals for the {job_title} role.",
+        "",
+        f"Sincerely,\n{name}",
+    ]
+    return "\n".join(body)
 
 
 def _cl_classic(
-    name: str, job_title: str, company: str, lead: str, support: str
+    name: str,
+    job_title: str,
+    company: str,
+    highlights: list[str],
+    *,
+    job: dict | None = None,
 ) -> str:
-    return (
-        f"To the Hiring Committee,\n"
-        f"{company}\n\n"
-        f"Re: Application for {job_title}\n\n"
-        f"Please accept this letter as formal application for the {job_title} position. "
-        f"Relevant experience: {lead}\n\n"
-        f"Further detail: {support}\n\n"
-        f"Thank you for your consideration.\n\n"
-        f"Respectfully,\n{name}"
-    )
+    hs = [_normalize_bullet(h) for h in highlights[:4]]
+    lines = [
+        f"Dear {company} Hiring Team,",
+        "",
+        _job_hook(job, company, job_title) + ".",
+    ]
+    if hs:
+        lines += [
+            "",
+            "Relevant experience from my background:",
+            "",
+            f"• {hs[0]}",
+        ]
+        for extra in hs[1:]:
+            lines.append(f"• {extra}")
+    lines += [
+        "",
+        "I focus on clear documentation, secure access patterns, tested releases, "
+        "and dependable integrations — qualities that matter when customers depend "
+        "on your product every day.",
+        "",
+        f"I would appreciate the opportunity to contribute as {job_title} and "
+        f"discuss how my experience maps to your roadmap.",
+        "",
+        "Thank you for your consideration.",
+        "",
+        f"Yours sincerely,\n{name}",
+    ]
+    return "\n".join(lines)
 
 
 def _cl_minimal(
-    name: str, job_title: str, company: str, lead: str, support: str
+    name: str,
+    job_title: str,
+    company: str,
+    highlights: list[str],
+    *,
+    job: dict | None = None,
 ) -> str:
-    return (
-        f"Hello {company} team,\n\n"
-        f"Applying for {job_title}. {lead}\n\n"
-        f"{support}\n\n"
-        f"— {name}"
-    )
+    hs = [_normalize_bullet(h) for h in highlights[:4]]
+    parts = [f"Hello {company} team,", "", f"Applying for {job_title}."]
+    for h in hs:
+        parts += ["", h]
+    parts += ["", f"— {name}"]
+    return "\n".join(parts)

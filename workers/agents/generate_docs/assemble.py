@@ -123,6 +123,73 @@ def _is_cert_line(text: str) -> bool:
     return bool(_CERT_RE.search(text))
 
 
+def _qualifies_education(text: str) -> bool:
+    return bool(
+        re.search(
+            r"\b(university|college|bachelor|b\.?s\.?|master|m\.?s\.?|"
+            r"phd|degree|diploma|gpa|chuka)\b",
+            text,
+            re.I,
+        )
+    )
+
+
+def _mislabeled_as_education(text: str) -> bool:
+    """Course/project lines that must not land under Education."""
+    return bool(
+        re.search(
+            r"\b(learnathon|student performance|jest|jwt|zod|scikit|"
+            r"xgboost|catboost|pandas|mediamap)\b",
+            text,
+            re.I,
+        )
+    )
+
+
+def _is_language_line(text: str) -> bool:
+    return bool(
+        re.search(
+            r"\b(english|swahili|spanish|french|german|arabic)\b",
+            text,
+            re.I,
+        )
+    ) and bool(
+        re.search(
+            r"\b(professional|fluent|native|conversational|bilingual)\b",
+            text,
+            re.I,
+        )
+    )
+
+
+def _should_preserve_block(content: str, section: str) -> bool:
+    if section not in ("experience", "projects"):
+        return False
+    lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
+    if len(lines) < 2:
+        return False
+    if not chunk_action_verbs(content):
+        return False
+    bulletish = sum(
+        1 for ln in lines if re.match(r"^[\s●•\-\*]", ln) or ln.startswith("-")
+    )
+    has_url = "github.com" in content.lower() or "repo:" in content.lower()
+    return bulletish >= 1 or len(lines) >= 3 or has_url
+
+
+def _format_preserved_block(content: str) -> str:
+    out: list[str] = []
+    for raw in content.splitlines():
+        ln = raw.strip()
+        if not ln or _is_noise_line(ln):
+            continue
+        if re.match(r"^[\s●•\-\*]", ln) or ln.startswith("-"):
+            out.append(_normalize_line(ln))
+        else:
+            out.append(re.sub(r"\s+", " ", ln))
+    return "\n".join(out)
+
+
 def _clause_section_hint(text: str, default: str) -> str:
     if _is_cert_line(text):
         return "certifications"
@@ -161,6 +228,12 @@ def _collect_clauses(
         else:
             return []
 
+    if _should_preserve_block(content, base_section):
+        block = _format_preserved_block(content)
+        if len(block) >= 40:
+            score = _score_clause(block, job_blob)
+            return [(block, cid, base_section, score + 0.25)]
+
     out: list[tuple[str, str, str, float]] = []
     for raw in cv_bullet_clauses(content):
         line = _normalize_line(raw)
@@ -169,6 +242,11 @@ def _collect_clauses(
         section = _clause_section_hint(line, base_section)
         if section == "experience" and _is_cert_line(line):
             section = "certifications"
+        if section == "education":
+            if _mislabeled_as_education(line) or not _qualifies_education(line):
+                section = base_section if base_section != "education" else "experience"
+        if section == "languages" and not _is_language_line(line):
+            continue
         score = _score_clause(line, job_blob)
         out.append((line, cid, section, score))
     return out
@@ -200,6 +278,10 @@ def assemble_sections(
 
     def add_line(text: str, cid: str, section: str) -> bool:
         if not want_section(section):
+            return False
+        if section == "education" and not _qualifies_education(text):
+            return False
+        if section == "languages" and not _is_language_line(text):
             return False
         if not can_add(section):
             return False
@@ -237,69 +319,125 @@ def assemble_sections(
     for text, cid, section, _score in candidates:
         add_line(text, cid, section)
 
-                                                                                       
     if want_section("summary") and not sections["summary"]:
-        for sec in ("experience", "projects"):
-            for line in sections.get(sec) or []:
-                if _is_cert_line(line) or not chunk_action_verbs(line):
-                    continue
-                sections["summary"].append(line)
+        for text, cid, section, _score in candidates:
+            if section not in ("experience", "projects"):
+                continue
+            if _is_cert_line(text) or not chunk_action_verbs(text):
+                continue
+            if "\n" in text:
+                continue
+            if add_line(text, cid, "summary"):
                 if len(sections["summary"]) >= SECTION_CAPS["summary"]:
                     break
-            if sections["summary"]:
-                break
 
-                                                                            
     if want_section("skills") and not sections["skills"]:
         for ch in chunks:
-            if resolve_chunk_section(ch) != "skills" and str(
-                ch.get("section_type") or ""
-            ).lower() != "skills":
+            st = str(ch.get("section_type") or "").lower()
+            if resolve_chunk_section(ch) != "skills" and st != "skills":
                 continue
+            body = str(ch.get("content") or "")
+            cid = str(ch["id"])
+            if re.search(r"[,|/]", body):
+                for token in re.split(r"[,|\n/]+", body):
+                    token = re.sub(
+                        r"^(skills|technical skills|core stack)\s*:?\s*",
+                        "",
+                        token.strip(),
+                        flags=re.I,
+                    )
+                    token = token.strip()
+                    if len(token) < 2 or len(token) > 60:
+                        continue
+                    if _is_cert_line(token):
+                        continue
+                    add_line(token, cid, "skills")
             for token in re.findall(
                 r"\b(python|typescript|javascript|node\.?js|nestjs|fastapi|django|"
-                r"postgresql|mysql|docker|kubernetes|aws|azure|git|rest|graphql)\b",
-                str(ch.get("content") or ""),
+                r"react|postgresql|mysql|docker|kubernetes|aws|azure|git|rest|graphql|"
+                r"playwright|redis|sqlalchemy)\b",
+                body,
                 re.I,
             ):
-                t = token.lower()
-                if t not in seen and can_add("skills"):
-                    cid = str(ch["id"])
-                    add_line(t, cid, "skills")
+                add_line(token.lower(), cid, "skills")
 
     filled = {k: v for k, v in sections.items() if v}
-    cover_lines = pick_cover_letter_lines(filled, job)
+    cover_lines = pick_cover_letter_lines(filled, job, chunks=chunks)
     if len(cover_lines) < 2 and traces:
-        t0 = traces[0]["text"]
-        cover_lines = [t0, t0]
+        seen_cl: set[str] = set()
+        for tr in traces:
+            t = tr["text"]
+            key = t.lower()
+            if key in seen_cl:
+                continue
+            seen_cl.add(key)
+            cover_lines.append(t)
+            if len(cover_lines) >= 2:
+                break
+    if len(cover_lines) == 1:
+        cover_lines.append(cover_lines[0])
     return filled, traces, cover_lines
 
 
 def pick_cover_letter_lines(
     sections: dict[str, list[str]],
     job: dict[str, Any],
+    *,
+    chunks: list[dict[str, Any]] | None = None,
 ) -> list[str]:
     job_blob = _job_blob(job)
-    pool: list[tuple[float, str]] = []
+    pool: list[tuple[float, str, str]] = []
     for sec in ("experience", "projects", "summary"):
         for line in sections.get(sec) or []:
             if _is_cert_line(line) or _is_noise_line(line):
                 continue
+            if "\n" in line:
+                for piece in line.split("\n"):
+                    piece = piece.strip()
+                    if _is_cert_line(piece) or len(piece) < 24:
+                        continue
+                    if not chunk_action_verbs(piece) and sec != "summary":
+                        continue
+                    pool.append((_score_clause(piece, job_blob), piece, sec))
+                continue
             if not chunk_action_verbs(line) and sec != "summary":
                 continue
-            pool.append((_score_clause(line, job_blob), line))
+            pool.append((_score_clause(line, job_blob), line, sec))
     pool.sort(key=lambda x: -x[0])
-    lines = [ln for _, ln in pool]
-    if not lines:
+    picked: list[str] = []
+    used: set[str] = set()
+    for _score, ln, _sec in pool:
+        key = ln.lower()
+        if key in used:
+            continue
+        used.add(key)
+        picked.append(ln)
+        if len(picked) >= 4:
+            break
+    if len(picked) < 3 and chunks:
+        for ch in chunks:
+            content = str(ch.get("content") or "")
+            if len(content) < 80 or not chunk_action_verbs(content):
+                continue
+            for piece in cv_bullet_clauses(content)[:6]:
+                piece = _normalize_line(piece)
+                if _is_cert_line(piece) or len(piece) < 24:
+                    continue
+                key = piece.lower()
+                if key in used:
+                    continue
+                used.add(key)
+                picked.append(piece)
+                if len(picked) >= 4:
+                    break
+            if len(picked) >= 4:
+                break
+    if not picked:
         for sec in sections:
             for line in sections[sec]:
-                if not _is_cert_line(line):
-                    lines.append(line)
+                if not _is_cert_line(line) and line.lower() not in used:
+                    picked.append(line)
                     break
-            if lines:
+            if picked:
                 break
-    if len(lines) == 1:
-        return [lines[0], lines[0]]
-    if lines:
-        return [lines[0], lines[1] if len(lines) > 1 else lines[0]]
-    return []
+    return picked

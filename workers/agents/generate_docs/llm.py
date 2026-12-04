@@ -11,17 +11,18 @@ from lib.llm import LlmError, chat_json, has_chat_provider
 
 logger = logging.getLogger(__name__)
 
-_SYSTEM = """You write a tailored CV and cover letter using ONLY text from the provided CV chunks.
+_SYSTEM = """You write a detailed, ATS-friendly tailored CV and a full cover letter using ONLY facts from the provided CV chunks.
 
 Hard rules (HG-9 — never invent):
-- Never invent employers, job titles, dates, degrees, certifications, skills, metrics, or awards.
-- Every bullet_traces[].text MUST be copied or lightly trimmed from its cited chunk (keep proper nouns, tools, dates).
+- Never invent employers, job titles, dates, degrees, certifications, skills, metrics, URLs, or awards.
+- Every bullet_traces[].text MUST be copied or lightly trimmed from its cited chunk (keep employers, tools, dates, repo URLs).
 - bullet_traces[].chunk_id must be a chunk id from the input.
 - bullet_traces[].section must be one of: summary, experience, education, skills, projects, certifications, languages.
-- Include standard headings only when you have chunk content for that section: Professional Summary, Work Experience, Education, Skills, Projects, Certifications, Languages. Omit empty sections.
-- Prefer 4–8 experience bullets and 4–6 certifications when chunks support them; cap total traces at 25.
-- Put certifications only under certifications, not work experience.
-- Cover letter: 3 short paragraphs embedding two verbatim traced lines (lead + support) from experience or projects — never certification-only lines.
+- tailored_cv must be substantive (typically 400+ words when chunks allow): contact lines if provided, Professional Summary (2–4 sentences), Work Experience with role/company context and multiple bullets, Projects with names and GitHub/live URLs when present in chunks, Education, Skills (grouped), Certifications. Omit empty sections.
+- Preserve multi-line experience/project blocks (role header + bullets) when chunks contain them; do not reduce the CV to a numbered list of one-liners.
+- Prefer 6–10 experience/project bullets and 3–6 certifications when chunks support them; cap total traces at 25.
+- Put certifications only under certifications; degrees/university only under education; human languages only under languages.
+- Cover letter: 4 paragraphs (opening tied to job title/company, 2 body paragraphs with 3–4 verbatim traced highlights from experience/projects, closing). Embed at least 3 distinct traced sentences; never certification-only lines.
 - Do NOT use banned fluff: results-driven, passionate about, team player, proven track record, detail-oriented, self-starter, synergy, thought leader, go-getter, outside the box.
 - Single-column plain text / markdown; hyphen (-) bullets only (no ● characters).
 - bullet_traces[].status should be \"accepted\".
@@ -73,6 +74,8 @@ def llm_generate_docs(
                         {
                             "job_title": str(job.get("title") or ""),
                             "company": str(job.get("company") or ""),
+                            "job_description": str(job.get("description") or "")[:6000],
+                            "requirements": str(job.get("requirements") or "")[:3000],
                             "cv_template": cv_template,
                             "cl_template": cl_template,
                             "headline": str(
