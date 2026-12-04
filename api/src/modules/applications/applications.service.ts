@@ -407,8 +407,12 @@ export async function markDocumentsReviewed(userId: string, id: string) {
     const cvPdfKey = `applications/${userId}/${id}/tailored-cv.pdf`;
     const clPdfKey = `applications/${userId}/${id}/cover-letter.pdf`;
     const zipKey = `applications/${userId}/${id}/application-pack.zip`;
-    const cvPdf = await textToAtsPdf("Tailored CV", app.tailoredCvContent);
-    const clPdf = await textToAtsPdf("Cover Letter", app.coverLetterContent);
+    const cvPdf = await textToAtsPdf("Tailored CV", app.tailoredCvContent, {
+        variant: app.cvTemplate ?? "modern",
+    });
+    const clPdf = await textToAtsPdf("Cover Letter", app.coverLetterContent, {
+        variant: app.clTemplate ?? "modern",
+    });
     const zipBuf = await buildApplicationZip({
         cvText: app.tailoredCvContent,
         clText: app.coverLetterContent,

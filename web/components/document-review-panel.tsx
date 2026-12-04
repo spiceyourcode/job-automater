@@ -15,6 +15,7 @@ import { Check, ChevronDown, RotateCcw, X } from "lucide-react";
 import { BlurText } from "@/components/ui/blur-text";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, } from "@/components/ui/collapsible";
+import { CvDocumentPreview } from "@/components/cv-document";
 type Props = {
     applicationId: string;
     initial: {
@@ -285,20 +286,20 @@ export function DocumentReviewPanel({ applicationId, initial }: Props) {
         </div>) : null}
 
       {ready ? (<div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-lg border border-border/60 bg-card/80 p-4 shadow-sm backdrop-blur-sm">
+          <div className="grid gap-6 xl:grid-cols-2">
+            <div className="overflow-hidden rounded-lg border border-border/60 bg-neutral-200/40 p-3 shadow-sm dark:bg-neutral-900/40">
               <h2 id="tailored-heading" className="mb-3 text-sm font-medium">
                 Tailored CV ({template})
               </h2>
-              <pre className="max-h-[min(32rem,65vh)] overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/90">
-                {app.tailoredCvContent}
-              </pre>
+              <div className="max-h-[min(40rem,70vh)] overflow-y-auto rounded-md bg-white shadow-sm">
+                <CvDocumentPreview text={app.tailoredCvContent ?? ""} variant={template} kind="cv"/>
+              </div>
             </div>
-            <div className="rounded-lg border border-border/60 bg-card/80 p-4 shadow-sm backdrop-blur-sm">
+            <div className="overflow-hidden rounded-lg border border-border/60 bg-neutral-200/40 p-3 shadow-sm dark:bg-neutral-900/40">
               <h2 className="mb-3 text-sm font-medium">Cover letter</h2>
-              <pre className="max-h-[min(32rem,65vh)] overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/90">
-                {app.coverLetterContent}
-              </pre>
+              <div className="max-h-[min(40rem,70vh)] overflow-y-auto rounded-md bg-white shadow-sm">
+                <CvDocumentPreview text={app.coverLetterContent ?? ""} variant={template} kind="letter"/>
+              </div>
             </div>
           </div>
 
