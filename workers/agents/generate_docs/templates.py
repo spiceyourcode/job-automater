@@ -20,30 +20,36 @@ CL_TEMPLATES: tuple[str, ...] = ("modern", "classic", "minimal", "standard")
 SECTION_HEADINGS_MODERN: dict[str, str] = {
     "summary": "Professional Summary",
     "experience": "Work Experience",
+    "volunteer": "Volunteer Experience",
     "education": "Education",
-    "skills": "Skills",
+    "skills": "Technical Skills",
     "projects": "Projects",
     "certifications": "Certifications",
+    "achievements": "Achievements",
     "languages": "Languages",
 }
 
 SECTION_HEADINGS_CLASSIC: dict[str, str] = {
     "summary": "PROFESSIONAL SUMMARY",
     "experience": "WORK EXPERIENCE",
+    "volunteer": "VOLUNTEER EXPERIENCE",
     "education": "EDUCATION",
-    "skills": "SKILLS",
+    "skills": "TECHNICAL SKILLS",
     "projects": "PROJECTS",
     "certifications": "CERTIFICATIONS",
+    "achievements": "ACHIEVEMENTS",
     "languages": "LANGUAGES",
 }
 
 SECTION_RENDER_ORDER: tuple[str, ...] = (
     "summary",
     "experience",
+    "volunteer",
+    "projects",
     "education",
     "skills",
-    "projects",
     "certifications",
+    "achievements",
     "languages",
 )
 
@@ -159,8 +165,10 @@ def _cv_modern(
             if parts[-1] == "":
                 parts.pop()
         elif key == "skills":
-            normed = [_normalize_bullet(b) for b in bullets]
-            parts.append(", ".join(normed))
+            if any(":" in b for b in bullets):
+                parts.extend(f"- {_normalize_bullet(b)}" for b in bullets)
+            else:
+                parts.append(", ".join(_normalize_bullet(b) for b in bullets))
         else:
             for b in bullets:
                 if "\n" in b:
@@ -194,7 +202,10 @@ def _cv_classic(
         if key == "summary":
             lines.extend(bullets)
         elif key == "skills":
-            lines.append(", ".join(bullets))
+            if any(":" in b for b in bullets):
+                lines.extend(f"- {b}" for b in bullets)
+            else:
+                lines.append(", ".join(bullets))
         else:
             idx = 1
             for b in bullets:
@@ -228,7 +239,10 @@ def _cv_minimal(
         if key == "summary":
             lines.extend(bullets)
         elif key == "skills":
-            lines.append("Skills: " + ", ".join(bullets))
+            if any(":" in b for b in bullets):
+                lines.extend(f"• {b}" for b in bullets)
+            else:
+                lines.append("Skills: " + ", ".join(bullets))
         else:
             lines.extend(f"• {b}" for b in bullets)
         lines.append("")

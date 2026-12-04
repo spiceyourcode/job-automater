@@ -22,6 +22,10 @@ const SECTION_HEADINGS = [
     "skills",
     "projects",
     "certifications",
+    "volunteer experience",
+    "volunteer",
+    "achievements",
+    "technical skills",
     "languages",
     "contact",
 ];
@@ -51,6 +55,9 @@ function headingKind(heading: string): CvSectionKind {
         h.includes("project") ||
         h.includes("education") ||
         h.includes("certif") ||
+        h.includes("volunteer") ||
+        h.includes("achievement") ||
+        h.includes("award") ||
         h.includes("language")
     )
         return "list";
@@ -180,6 +187,10 @@ export function cvDocumentToHtml(text: string, variant = "modern"): string {
         .map((section) => {
             const heading = `<h2>${escapeHtml(section.heading)}</h2>`;
             if (section.kind === "skills") {
+                if (section.items.some((item) => item.includes(":"))) {
+                    const lis = section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+                    return `<section>${heading}<ul class="skills">${lis}</ul></section>`;
+                }
                 return `<section>${heading}<p class="skills">${escapeHtml(section.items.join(" · "))}</p></section>`;
             }
             if (section.kind === "summary" || section.kind === "prose") {

@@ -33,6 +33,14 @@ def test_heading_languages():
     assert classify_cv_section("Languages\nEnglish: Fluent") == "languages"
 
 
+def test_heading_volunteer():
+    assert classify_cv_section("Volunteer Experience\nSTEM Trainer | Women In Steam") == "volunteer"
+
+
+def test_heading_achievements():
+    assert classify_cv_section("Achievements\nMediMap Care — 2nd place") == "achievements"
+
+
 def test_stored_section_type_wins_over_body_content():
     assert (
         classify_cv_section(

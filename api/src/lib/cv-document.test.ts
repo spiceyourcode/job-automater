@@ -39,4 +39,28 @@ describe("parseCvDocument", () => {
         expect(html).not.toContain("TotallyFakeCorp");
         expect(html).toContain("<ul>");
     });
+    it("parses volunteer, achievements, technical skills, and languages", () => {
+        const model = parseCvDocument(`# Name
+TECHNICAL SKILLS
+Languages: Python, TypeScript
+Frontend: React, Next.js
+VOLUNTEER EXPERIENCE
+STEM Trainer | Women In Steam
+ACHIEVEMENTS
+MediMap Care — 2nd place
+LANGUAGES
+English & Swahili fluent / Spanish basic
+`);
+        const headings = model.sections.map((s) => s.heading.toLowerCase());
+        expect(headings).toEqual(expect.arrayContaining([
+            "technical skills",
+            "volunteer experience",
+            "achievements",
+            "languages",
+        ]));
+        const skills = model.sections.find((s) => s.heading.toLowerCase().includes("skill"));
+        expect(skills?.items.some((i) => i.includes("Python"))).toBe(true);
+        const langs = model.sections.find((s) => s.heading.toLowerCase() === "languages");
+        expect(langs?.items.join(" ")).toMatch(/Swahili/);
+    });
 });

@@ -22,6 +22,10 @@ const SECTION_HEADINGS = [
     "skills",
     "projects",
     "certifications",
+    "volunteer experience",
+    "volunteer",
+    "achievements",
+    "technical skills",
     "languages",
     "contact",
 ];
@@ -51,6 +55,9 @@ function headingKind(heading: string): CvSectionKind {
         h.includes("project") ||
         h.includes("education") ||
         h.includes("certif") ||
+        h.includes("volunteer") ||
+        h.includes("achievement") ||
+        h.includes("award") ||
         h.includes("language")
     )
         return "list";

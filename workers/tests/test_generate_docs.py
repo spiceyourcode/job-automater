@@ -252,7 +252,7 @@ def test_verbose_body_chunks_produce_sectioned_cv():
     validated = validate_generated(docs)
     assert_grounded_in_chunks(validated, chunks)
     assert "## Education" in validated.tailored_cv
-    assert "## Skills" in validated.tailored_cv
+    assert "## Technical Skills" in validated.tailored_cv
     assert "## Work Experience" in validated.tailored_cv
     assert "## Projects" in validated.tailored_cv
     assert "TotallyFakeCorpXYZ" not in validated.tailored_cv

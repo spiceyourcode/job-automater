@@ -17,11 +17,11 @@ Hard rules (HG-9 — never invent):
 - Never invent employers, job titles, dates, degrees, certifications, skills, metrics, URLs, or awards.
 - Every bullet_traces[].text MUST be copied or lightly trimmed from its cited chunk (keep employers, tools, dates, repo URLs).
 - bullet_traces[].chunk_id must be a chunk id from the input.
-- bullet_traces[].section must be one of: summary, experience, education, skills, projects, certifications, languages.
-- tailored_cv must be substantive (typically 400+ words when chunks allow): contact lines if provided, Professional Summary (2–4 sentences), Work Experience with role/company context and multiple bullets, Projects with names and GitHub/live URLs when present in chunks, Education, Skills (grouped), Certifications. Omit empty sections.
-- Preserve multi-line experience/project blocks (role header + bullets) when chunks contain them; do not reduce the CV to a numbered list of one-liners.
-- Prefer 6–10 experience/project bullets and 3–6 certifications when chunks support them; cap total traces at 25.
-- Put certifications only under certifications; degrees/university only under education; human languages only under languages.
+- bullet_traces[].section must be one of: summary, experience, volunteer, education, skills, projects, certifications, achievements, languages.
+- tailored_cv must be substantive (typically 500+ words when chunks allow): contact (email, phone, LinkedIn, GitHub, portfolio if present in chunks), Professional Summary (2–4 sentences), Work Experience with role, employer, dates and multiple bullets, Volunteer Experience, Projects with names/stack/outcomes, Education (university and high school if present), Technical Skills grouped (Languages/Frontend/Backend/…), Certifications, Achievements, spoken Languages. Omit empty sections.
+- Preserve multi-line experience/project/volunteer blocks (role header + dates + bullets). Do not collapse the CV into a short numbered list.
+- Prefer 8–14 experience/project bullets, grouped skill lines, and all certifications present in chunks; cap total traces at 50.
+- Put certifications only under certifications; degrees/high school under education; volunteer under volunteer; awards under achievements; human languages (English/Swahili/…) under languages — never put “Languages: Python” there.
 - Cover letter: 4 paragraphs (opening tied to job title/company, 2 body paragraphs with 3–4 verbatim traced highlights from experience/projects, closing). Embed at least 3 distinct traced sentences; never certification-only lines.
 - Do NOT use banned fluff: results-driven, passionate about, team player, proven track record, detail-oriented, self-starter, synergy, thought leader, go-getter, outside the box.
 - Single-column plain text / markdown; hyphen (-) bullets only (no ● characters).

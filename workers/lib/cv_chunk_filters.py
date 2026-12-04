@@ -37,12 +37,12 @@ def cv_bullet_clauses(text: str) -> list[str]:
             continue
         if _BULLET_LEAD.match(raw) or raw.startswith("-"):
             clause = _normalize_clause(raw)
-            if len(clause) >= 24:
+            if len(clause) >= 16:
                 clauses.append(clause)
             continue
         for piece in re.split(r"(?<=[.!?])\s+", raw):
             clause = _normalize_clause(piece)
-            if len(clause) >= 24:
+            if len(clause) >= 16:
                 clauses.append(clause)
     return clauses
 
@@ -57,8 +57,10 @@ def cv_sentences(text: str) -> list[str]:
 def chunk_action_verbs(text: str) -> bool:
     return bool(
         re.search(
-            r"\b(built|designed|implemented|developed|engineered|led|created|"
-            r"architected|automated|migrated|deployed|integrated|reduced|increased)\b",
+            r"\b(built|build|designed|design|implemented|implement|developed|develop|"
+            r"engineered|led|created|create|architected|automated|migrated|deployed|"
+            r"integrated|reduced|increased|maintain|maintained|train|trained|"
+            r"worked|work)\b",
             text,
             re.I,
         )
@@ -90,7 +92,37 @@ def clean_cv_header(text: str) -> str:
         line = line.strip()
         if not line:
             continue
+        if re.search(r"https?://", line, re.I):
+            cleaned.append(line)
+            found_content = True
+            continue
+        if ":" in line and len(line.split(":", 1)[-1].strip()) >= 6:
+            cleaned.append(line)
+            found_content = True
+            continue
+        if re.match(
+            r"^(professional summary|work experience|volunteer( experience)?|"
+            r"technical skills|education|projects?|certifications?|"
+            r"achievements?|languages|skills)$",
+            line,
+            re.I,
+        ):
+            cleaned.append(line)
+            found_content = True
+            continue
         if re.search(
+            r"\b(english|swahili|kiswahili|spanish|french|german|arabic)\b",
+            line,
+            re.I,
+        ) and not re.search(
+            r"\b(python|javascript|typescript|golang|java\b|php|html)\b",
+            line,
+            re.I,
+        ):
+            cleaned.append(line)
+            found_content = True
+            continue
+        if not found_content and re.search(
             r"[@+]\d|linkedin|github|nakuru|kenya|summary|skills|backend|languages|"
             r"api|integration|databases|devops|quality",
             line,
@@ -100,12 +132,13 @@ def clean_cv_header(text: str) -> str:
                 r"\b(built|designed|implemented|developed|engineered|optimized|reduced|"
                 r"increased|achieved|delivered|managed|led|created|architected|automated|"
                 r"refactored|migrated|deployed|configured|integrated|debugged|troubleshot|"
-                r"solved|fixed|maintained|monitored|established|defined|documented)\b",
+                r"solved|fixed|maintained|monitored|established|defined|documented|"
+                r"trained|volunteer)\b",
                 line,
                 re.I,
             ):
                 continue
-        if re.search(r"^[A-Z][a-z]+\s+[A-Z][a-z]+$", line):
+        if not found_content and re.search(r"^[A-Z][a-z]+\s+[A-Z][a-z]+$", line):
             continue
         if re.search(r"[\w.-]+@[\w.-]+\.\w+", line):
             continue

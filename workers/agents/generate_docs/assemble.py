@@ -14,16 +14,18 @@ from lib.cv_chunk_filters import (
 )
 
 SECTION_CAPS: dict[str, int] = {
-    "summary": 3,
-    "experience": 8,
-    "projects": 6,
-    "certifications": 6,
-    "skills": 15,
-    "education": 4,
-    "languages": 2,
+    "summary": 4,
+    "experience": 14,
+    "volunteer": 8,
+    "projects": 12,
+    "certifications": 10,
+    "skills": 24,
+    "education": 8,
+    "achievements": 6,
+    "languages": 4,
 }
 
-_MAX_TRACES = 25
+_MAX_TRACES = 50
 
 _CERT_RE = re.compile(
     r"fundamentals of|certification|certificate|cohort|course\s+\-|"
@@ -54,6 +56,25 @@ def format_preferred_location(entry: Any) -> str:
     return ""
 
 
+def _label_contact_item(value: str) -> str:
+    raw = value.strip()
+    lower = raw.lower()
+    if lower.startswith(("email:", "phone", "linkedin:", "github:", "portfolio:")):
+        return raw
+    if "@" in raw and " " not in raw.strip():
+        return f"Email: {raw}"
+    if re.search(r"https?://", raw, re.I):
+        if "linkedin.com" in lower:
+            return f"LinkedIn: {raw}"
+        if "github.com" in lower:
+            return f"GitHub: {raw}"
+        return f"Portfolio: {raw}"
+    digits = re.sub(r"\D", "", raw)
+    if len(digits) >= 9 and not re.search(r"[A-Za-z]{3,}", raw):
+        return f"Phone/WhatsApp: {raw}"
+    return raw
+
+
 def format_contact_lines(
     profile: dict[str, Any] | None,
     contact: dict[str, Any] | None,
@@ -62,10 +83,10 @@ def format_contact_lines(
     if contact:
         email = str(contact.get("email") or "").strip()
         if email and "@" in email:
-            lines.append(email)
+            lines.append(_label_contact_item(email))
         phone = str(contact.get("phone") or "").strip()
         if phone and re.search(r"\d{9,}", phone):
-            lines.append(phone)
+            lines.append(_label_contact_item(phone))
     if profile:
         locs = profile.get("preferred_locations")
         if isinstance(locs, list):
@@ -77,10 +98,49 @@ def format_contact_lines(
             loc = format_preferred_location(locs)
             if loc:
                 lines.append(loc)
-        linkedin = str(profile.get("linkedin_url") or profile.get("linkedin") or "").strip()
-        if linkedin.startswith("http"):
-            lines.append(linkedin)
+        for key in ("linkedin_url", "linkedin", "github_url", "github", "portfolio_url", "website"):
+            url = str(profile.get(key) or "").strip()
+            if url.startswith("http") and url not in lines:
+                lines.append(_label_contact_item(url))
     return lines
+
+
+def extract_contact_from_chunks(chunks: list[dict[str, Any]]) -> list[str]:
+    """Pull emails, phones, and profile URLs that already appear in CV text (HG-9)."""
+    blob = "\n".join(str(c.get("content") or "") for c in chunks)
+    found: list[str] = []
+
+    def add(item: str) -> None:
+        labeled = _label_contact_item(item)
+        if labeled not in found:
+            found.append(labeled)
+
+    for email in re.findall(r"[\w.+-]+@[\w.-]+\.\w+", blob):
+        add(email)
+    for phone in re.findall(r"\+?\d[\d\s-]{8,}\d", blob):
+        compact = re.sub(r"\s+", "", phone)
+        if len(re.sub(r"\D", "", compact)) >= 9:
+            add(compact)
+    for url in re.findall(r"https?://[^\s|]+", blob, re.I):
+        url = url.rstrip(").,;")
+        if any(h in url.lower() for h in ("linkedin.com", "github.com", "vercel.app", "portfolio")):
+            add(url)
+    return found[:8]
+
+
+_NAME_LINE_RE = re.compile(r"^[A-Z][A-Za-z.'\-]+(?:\s+[A-Z][A-Za-z.'\-]+){1,4}$")
+
+
+def extract_name_from_chunks(chunks: list[dict[str, Any]]) -> str:
+    """Use a heading-style name already present in CV text (HG-9)."""
+    for ch in chunks[:4]:
+        for raw in str(ch.get("content") or "").splitlines()[:3]:
+            line = raw.strip()
+            if not line or "@" in line or "http" in line.lower():
+                continue
+            if _NAME_LINE_RE.match(line) and len(line) < 80:
+                return line
+    return ""
 
 
 def _job_blob(job: dict[str, Any]) -> str:
@@ -96,7 +156,8 @@ def _score_clause(text: str, job_blob: str) -> float:
         return 0.0
     hits = sum(1 for w in tokens if w in job_blob)
     bonus = 0.5 if chunk_action_verbs(text) else 0.0
-    return hits / len(tokens) + bonus
+    bonus += min(len(text) / 500.0, 0.35)
+    return hits / max(len(tokens), 1) + bonus
 
 
 def _normalize_line(text: str) -> str:
@@ -106,15 +167,11 @@ def _normalize_line(text: str) -> str:
 
 
 def _is_noise_line(text: str) -> bool:
-    if len(text) < 12:
-        return True
-    if re.search(r"[\w.-]+@[\w.-]+\.\w+", text):
-        return True
-    if re.search(r"^[A-Z][a-z]+\s+[A-Z][a-z]+$", text):
+    if len(text) < 8:
         return True
     if re.search(r"^--\s*\d+\s+of\s+\d+", text):
         return True
-    if _SKILL_HEADER_RE.match(text) and len(text) < 80:
+    if _SKILL_HEADER_RE.match(text) and ":" not in text and len(text) < 40:
         return True
     return False
 
@@ -127,7 +184,7 @@ def _qualifies_education(text: str) -> bool:
     return bool(
         re.search(
             r"\b(university|college|bachelor|b\.?s\.?|master|m\.?s\.?|"
-            r"phd|degree|diploma|gpa|chuka)\b",
+            r"phd|degree|diploma|gpa|chuka|honou?rs|high school|secondary)\b",
             text,
             re.I,
         )
@@ -147,34 +204,43 @@ def _mislabeled_as_education(text: str) -> bool:
 
 
 def _is_language_line(text: str) -> bool:
-    return bool(
+    if re.search(r"\b(python|javascript|typescript|golang|java|php|sql|html)\b", text, re.I):
+        return False
+    has_spoken = bool(
+        re.search(r"\b(english|swahili|spanish|french|german|arabic|kiswahili)\b", text, re.I)
+    )
+    has_level = bool(
         re.search(
-            r"\b(english|swahili|spanish|french|german|arabic)\b",
-            text,
-            re.I,
-        )
-    ) and bool(
-        re.search(
-            r"\b(professional|fluent|native|conversational|bilingual)\b",
+            r"\b(professional|fluent|native|conversational|bilingual|basic|proficient)\b",
             text,
             re.I,
         )
     )
+    return has_spoken and (has_level or "&" in text or "/" in text)
 
 
 def _should_preserve_block(content: str, section: str) -> bool:
-    if section not in ("experience", "projects"):
+    if section not in (
+        "experience",
+        "projects",
+        "volunteer",
+        "education",
+        "skills",
+        "achievements",
+    ):
         return False
     lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
     if len(lines) < 2:
         return False
-    if not chunk_action_verbs(content):
+    if section in ("skills", "education", "achievements"):
+        return True
+    if not chunk_action_verbs(content) and section != "volunteer":
         return False
     bulletish = sum(
         1 for ln in lines if re.match(r"^[\s●•\-\*]", ln) or ln.startswith("-")
     )
     has_url = "github.com" in content.lower() or "repo:" in content.lower()
-    return bulletish >= 1 or len(lines) >= 3 or has_url
+    return bulletish >= 1 or len(lines) >= 3 or has_url or section == "volunteer"
 
 
 def _format_preserved_block(content: str) -> str:
@@ -191,9 +257,15 @@ def _format_preserved_block(content: str) -> str:
 
 
 def _clause_section_hint(text: str, default: str) -> str:
+    if _is_language_line(text) and default != "skills":
+        return "languages"
+    if re.search(r"\b(volunteer|stem trainer)\b", text, re.I):
+        return "volunteer"
+    if re.search(r"\b(award|2nd place|first place|learnathon|achievement)\b", text, re.I):
+        return "achievements"
     if _is_cert_line(text):
         return "certifications"
-    if re.search(r"\b(university|college|bachelor|master|gpa|degree)\b", text, re.I):
+    if re.search(r"\b(university|college|bachelor|master|gpa|degree|high school)\b", text, re.I):
         return "education"
     if re.search(
         r"\b(repo:|github\.com/|built|designed|implemented|developed|engineered)\b",
@@ -212,8 +284,11 @@ def _collect_clauses(
 ) -> list[tuple[str, str, str, float]]:
     """Return (text, chunk_id, section, score) candidates."""
     cid = str(chunk["id"])
-    content = clean_cv_header(str(chunk.get("content") or ""))
+    raw_content = str(chunk.get("content") or "")
+    content = clean_cv_header(raw_content)
     if len(content) < 40:
+        content = raw_content
+    if len(content) < 24:
         return []
     if chunk_contact_noise_ratio(content) > 0.55 and not chunk_action_verbs(content):
         if not _is_cert_line(content):
@@ -278,6 +353,14 @@ def assemble_sections(
 
     def add_line(text: str, cid: str, section: str) -> bool:
         if not want_section(section):
+            return False
+        if re.match(
+            r"^(professional summary|work experience|volunteer( experience)?|"
+            r"technical skills|education|projects?|certifications?|"
+            r"achievements?|languages|skills)$",
+            text,
+            re.I,
+        ):
             return False
         if section == "education" and not _qualifies_education(text):
             return False

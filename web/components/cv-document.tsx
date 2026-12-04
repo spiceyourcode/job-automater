@@ -42,7 +42,15 @@ function CvView({ model, variant }: { model: CvDocumentModel; variant: Variant }
                 <section key={section.heading} className="cv-block">
                     <h2 className="cv-h">{section.heading}</h2>
                     {section.kind === "skills" ? (
-                        <p className="cv-skills">{section.items.join("  ·  ")}</p>
+                        section.items.some((item) => item.includes(":")) ? (
+                            <ul className="cv-list cv-skills-list">
+                                {section.items.map((item, i) => (
+                                    <li key={i}>{item}</li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="cv-skills">{section.items.join("  ·  ")}</p>
+                        )
                     ) : section.kind === "summary" || section.kind === "prose" ? (
                         section.items.map((item, i) => (
                             <p key={i} className="cv-prose">
@@ -84,6 +92,12 @@ export function cvDocumentToHtml(text: string, variant: Variant = "modern"): str
         .map((section) => {
             const heading = `<h2>${escapeHtml(section.heading)}</h2>`;
             if (section.kind === "skills") {
+                if (section.items.some((item) => item.includes(":"))) {
+                    const lis = section.items
+                        .map((item) => `<li>${escapeHtml(item)}</li>`)
+                        .join("");
+                    return `<section>${heading}<ul class="skills">${lis}</ul></section>`;
+                }
                 return `<section>${heading}<p class="skills">${escapeHtml(section.items.join(" · "))}</p></section>`;
             }
             if (section.kind === "summary" || section.kind === "prose") {

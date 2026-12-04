@@ -8,10 +8,12 @@ from typing import Literal
 CvSection = Literal[
     "summary",
     "experience",
+    "volunteer",
     "education",
     "skills",
     "projects",
     "certifications",
+    "achievements",
     "languages",
     "body",
 ]
@@ -19,10 +21,12 @@ CvSection = Literal[
 SECTION_ORDER: tuple[CvSection, ...] = (
     "summary",
     "experience",
+    "volunteer",
+    "projects",
     "education",
     "skills",
-    "projects",
     "certifications",
+    "achievements",
     "languages",
 )
 
@@ -60,16 +64,29 @@ _HEADING_MAP: list[tuple[re.Pattern[str], CvSection]] = [
         ),
         "certifications",
     ),
+    (
+        re.compile(
+            r"^volunteer(\s+experience)?|volunteering|community(\s+service)?$",
+            re.I,
+        ),
+        "volunteer",
+    ),
+    (
+        re.compile(r"^achievements?|awards?|honou?rs|recognition$", re.I),
+        "achievements",
+    ),
     (re.compile(r"^languages?$", re.I), "languages"),
 ]
 
 _KNOWN_SECTION_TYPES = {
     "summary",
     "experience",
+    "volunteer",
     "education",
     "skills",
     "projects",
     "certifications",
+    "achievements",
     "languages",
     "body",
 }
@@ -130,10 +147,12 @@ def classify_cv_section(
     ):
         return "certifications"
     if re.search(
-        r"\b(native|fluent|conversational|bilingual)\b.*\b(english|spanish|french|german|swahili|arabic)\b"
-        r"|\b(english|spanish|french|german|swahili|arabic)\b.*\b(native|fluent|conversational)\b",
+        r"\b(native|fluent|conversational|bilingual|basic|proficient)\b.*"
+        r"\b(english|spanish|french|german|swahili|arabic)\b"
+        r"|\b(english|spanish|french|german|swahili|arabic)\b.*"
+        r"\b(native|fluent|conversational|basic|proficient)\b",
         lower,
-    ):
+    ) and not re.search(r"\b(python|javascript|typescript|django)\b", lower):
         return "languages"
     if re.search(
         r"\b(python|javascript|typescript|react|docker|kubernetes|sql|java|golang|aws)\b",

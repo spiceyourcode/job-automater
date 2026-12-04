@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from agents.generate_docs.assemble import assemble_sections, format_contact_lines
+from agents.generate_docs.assemble import (
+    assemble_sections,
+    extract_contact_from_chunks,
+    extract_name_from_chunks,
+    format_contact_lines,
+)
 from agents.generate_docs.templates import render_cover_letter, render_cv
 
 
@@ -55,7 +60,13 @@ def generate_from_chunks(
         raise ValueError("insufficient_cv_content")
 
     name_line = _display_name(profile, contact)
+    from_cv = extract_name_from_chunks(chunks)
+    if from_cv and (name_line in ("Candidate", "") or name_line == str((profile or {}).get("headline") or "").strip()):
+        name_line = from_cv
     contact_lines = format_contact_lines(profile, contact)
+    for extra in extract_contact_from_chunks(chunks):
+        if extra not in contact_lines:
+            contact_lines.append(extra)
 
     tailored_cv = render_cv(
         template=cv_template,
@@ -82,5 +93,5 @@ def generate_from_chunks(
         "tailored_cv": tailored_cv,
         "cover_letter": cover_letter,
         "bullet_traces": traces,
-        "model_used": f"heuristic-docs-v4:{cv_template}",
+        "model_used": f"heuristic-docs-v5:{cv_template}",
     }
