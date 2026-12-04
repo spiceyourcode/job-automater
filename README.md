@@ -23,11 +23,22 @@ Queue payloads between API and workers are defined in `contracts/queue-payloads.
 
 ## Run locally
 
-**Prerequisites:** Node 20+, Python 3.12+, Docker. Run each long-lived process in its own terminal, from the repo root. Leave `docker compose`, `npm run dev`, Celery, and the voice gateway running.
+**Prerequisites:** Node 20+, Python 3.12+, Docker. Either run everything with one script (`./dev.sh` or `./scripts/dev-all.sh`) or run each long-lived process in its own terminal from the repo root.
 
 If `docker` says permission denied, your user is not in the `docker` group. Use `sudo docker compose ...` for the commands below, or add yourself with `sudo usermod -aG docker "$USER"` and log in again.
 
 Postgres, Redis, and MinIO must be the containers from this compose file. Stop any other process already listening on `5432`, `6379`, `9000`, or `9001` before `docker compose up`.
+
+### All-in-one (optional)
+
+After `cp .env.example .env`, install `api/` and `web/` deps, and create `workers/.venv` with `pip install -e ".[voice]"` (see steps 2–4 below):
+
+```bash
+./dev.sh
+# If docker needs sudo: COMPOSE_CMD="sudo docker compose" ./dev.sh
+```
+
+Ctrl+C stops API, Web, Celery, and voice gateway; Docker containers keep running (`docker compose down` to stop them). Flags: `--no-migrate`, `--no-voice`, `--attach-docker`, `--help`.
 
 ### 1. Environment and containers
 
