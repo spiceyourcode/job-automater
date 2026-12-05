@@ -37,6 +37,6 @@ export type JobPublic = {
     isSaved?: boolean;
     score: JobScorePublic | null;
 };
-export { formatSalaryCents } from "./currency";
+export { formatSalaryAmount, formatSalaryCents } from "./currency";
 export type { CurrencyInfo, SupportedCurrency } from "./currency";
 export { getCurrencyFromLocale, getCurrencyInfo, SUPPORTED_CURRENCIES } from "./currency";

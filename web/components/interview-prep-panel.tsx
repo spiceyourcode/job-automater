@@ -9,7 +9,7 @@ import { MultiStepLoader } from "@/components/ui/multi-step-loader";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, } from "@/components/ui/card";
 import { generateInterviewPrepAction, getInterviewPrepAction, type InterviewPrepPublic, } from "@/lib/actions/applications";
-import { formatSalaryCents } from "@/lib/jobs";
+import { formatSalaryAmount, formatSalaryCents } from "@/lib/jobs";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 const PREP_SECTIONS = ["qa", "star", "nego"] as const;
@@ -179,7 +179,7 @@ export function InterviewPrepPanel({ applicationId, initial, status, }: {
                     <div className="rounded-lg border bg-muted/30 p-3">
                       <dt className="text-xs text-muted-foreground">Target</dt>
                       <dd className="mt-1 font-medium">
-                        {formatSalaryCents(prep!.negotiation!.targetCents, prep!.negotiation!.targetCents, prep!.negotiation!.currency) ?? "—"}
+                        {formatSalaryAmount(prep!.negotiation!.targetCents, prep!.negotiation!.currency) ?? "—"}
                       </dd>
                     </div>
                     <div className="rounded-lg border bg-muted/30 p-3">
@@ -187,7 +187,7 @@ export function InterviewPrepPanel({ applicationId, initial, status, }: {
                         Walk-away
                       </dt>
                       <dd className="mt-1 font-medium">
-                        {formatSalaryCents(prep!.negotiation!.walkawayCents, prep!.negotiation!.walkawayCents, prep!.negotiation!.currency) ?? "—"}
+                        {formatSalaryAmount(prep!.negotiation!.walkawayCents, prep!.negotiation!.currency) ?? "—"}
                       </dd>
                     </div>
                   </dl>

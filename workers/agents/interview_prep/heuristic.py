@@ -9,10 +9,9 @@ from urllib.parse import urlparse
 
 from lib.cv_chunk_filters import (
     chunk_action_verbs,
-    chunk_contact_noise_ratio,
     clean_cv_header,
-    cv_sentences,
     rank_story_chunks,
+    usable_story_sentences,
 )
 
 _REQ_STOPWORDS = frozenset(
@@ -94,17 +93,10 @@ _TECH_HINT = re.compile(
 )
 
 
-def _story_title(c: dict[str, Any]) -> str:
-    content = str(c.get("content") or "").strip()
-    for line in content.split("\n"):
+def _story_title(c: dict[str, Any], sentences: list[str] | None = None) -> str:
+    for line in sentences or usable_story_sentences(str(c.get("content") or "")):
         line = line.strip().lstrip("-•*")
         if len(line) < 12:
-            continue
-        if re.search(r"[\w.-]+@[\w.-]+\.\w+", line):
-            continue
-        if re.search(r"^[A-Z][a-z]+\s+[A-Z][a-z]+$", line):
-            continue
-        if chunk_contact_noise_ratio(line) >= 1.0:
             continue
         return line[:200]
     section = str(c.get("section_type") or "experience").replace("_", " ").strip()
@@ -135,25 +127,20 @@ def _trim_star_field(text: str) -> str:
 
 
 def _ensure_grounded(field_text: str, chunk_content: str) -> str:
-    """Light overlap nudge — never append the whole chunk (HG-9)."""
+    """Keep field inside cited chunk words (HG-9) without pasting extra bullets."""
     if not field_text or not chunk_content:
         return _trim_star_field(field_text)
     field_text = _trim_star_field(field_text)
     if _overlap_tokens(field_text, chunk_content):
         return field_text
-    tokens = [w for w in field_text.lower().split() if len(w) > 3]
-    if not tokens:
-        return field_text
-    extra: list[str] = []
-    for sent in cv_sentences(chunk_content):
-        low = sent.lower()
-        if any(t in low for t in tokens[:6]):
-            extra.append(sent)
-        if len(extra) >= 1:
-            break
-    if extra:
-        return _trim_star_field(f"{field_text} {extra[0]}")
-    return field_text
+    usable = usable_story_sentences(chunk_content)
+    field_l = field_text.lower()
+    for sent in usable:
+        if sent.lower() == field_l:
+            return field_text
+        if _overlap_tokens(field_text, sent):
+            return _trim_star_field(sent)
+    return field_text if usable else field_text
 
 
 def _classify_sentence(sentence: str) -> str:
@@ -178,56 +165,117 @@ def _classify_sentence(sentence: str) -> str:
     return "situation"
 
 
-def _parse_star_from_chunk(c: dict[str, Any]) -> dict[str, str] | None:
-    """Parse a CV chunk into STAR components using sentence classification."""
-    content = str(c.get("content") or "").strip()
-    content = clean_cv_header(content)
+_SIG_STOP = _REQ_STOPWORDS | {
+    "using",
+    "used",
+    "through",
+    "technical",
+    "practical",
+    "learners",
+    "materials",
+}
 
-    if len(content) < 120:
-        return None
-    if chunk_contact_noise_ratio(content) > 0.5 and not chunk_action_verbs(content):
-        return None
 
-    sentences = cv_sentences(content)
-    if len(sentences) < 3:
-        return None
+def _sig_tokens(text: str) -> set[str]:
+    return {
+        w
+        for w in re.findall(r"[a-z][a-z0-9+#.]{3,}", text.lower())
+        if w not in _SIG_STOP
+    }
 
-                            
-    classified = {k: [] for k in ("situation", "task", "action", "result")}
+
+def _pick_story_cluster(sentences: list[str], job: dict[str, Any] | None) -> list[str]:
+    """Keep sentences that belong to one experience, not a CV mash-up."""
+    if not sentences:
+        return []
+    job_blob = " ".join(
+        str((job or {}).get(k) or "")
+        for k in ("title", "description", "requirements", "company")
+    )
+    job_toks = _sig_tokens(job_blob)
+
+    def score(sent: str) -> tuple[int, int, int]:
+        toks = _sig_tokens(sent)
+        return (
+            len(toks & job_toks),
+            1 if chunk_action_verbs(sent) else 0,
+            min(len(sent), 280),
+        )
+
+    seed = max(sentences, key=score)
+    seed_toks = _sig_tokens(seed)
+    cluster: list[str] = []
     for sent in sentences:
-        cat = _classify_sentence(sent)
-        classified[cat].append(sent)
+        toks = _sig_tokens(sent)
+        if sent == seed or (seed_toks and len(toks & seed_toks) >= 2):
+            cluster.append(sent)
+    if seed not in cluster:
+        cluster.insert(0, seed)
+    if len(cluster) > 4:
+        rest = [s for s in cluster if s != seed][:3]
+        cluster = [seed] + rest
+        cluster.sort(key=lambda s: sentences.index(s))
+    return cluster
 
-                                                                           
-    situation = sentences[0]
-    for cand in sentences:
-        if _classify_sentence(cand) == "situation" and not re.search(
-            r"\d+\s*%|approximately\s+\d+",
-            cand,
-            re.I,
-        ):
-            situation = cand
-            break
-    task = (
-        classified["task"][0]
-        if classified["task"]
-        else (sentences[1] if len(sentences) > 1 else sentences[0])
-    )
-    action = (
-        classified["action"][0]
-        if classified["action"]
-        else (sentences[2] if len(sentences) > 2 else sentences[-1])
-    )
-    result = (
-        classified["result"][-1]
-        if classified["result"]
-        else sentences[-1]
-    )
 
-                                                    
+def _parse_star_from_chunk(
+    c: dict[str, Any], job: dict[str, Any] | None = None
+) -> dict[str, str] | None:
+    """Parse one CV experience into STAR from the same story cluster."""
+    content = clean_cv_header(str(c.get("content") or "").strip())
+    sentences = usable_story_sentences(content)
+    if not sentences:
+        return None
+    blob = " ".join(sentences)
+    if len(blob) < 40:
+        return None
+    if not chunk_action_verbs(blob) and len(sentences) < 2:
+        return None
+
+    cluster = _pick_story_cluster(sentences, job)
+    if not cluster:
+        return None
+
+    if len(cluster) == 1:
+        sent = cluster[0]
+        parts = re.split(r"\s+using\s+", sent, maxsplit=1, flags=re.I)
+        situation = _trim_star_field(parts[0] if parts else sent)
+        task = (
+            _trim_star_field("using " + parts[1])
+            if len(parts) == 2 and len(parts[1]) > 8
+            else situation
+        )
+        action = _trim_star_field(sent)
+        result = situation
+        return {
+            "situation": _ensure_grounded(situation, blob),
+            "task": _ensure_grounded(task, blob),
+            "action": _ensure_grounded(action, blob),
+            "result": _ensure_grounded(result, blob),
+        }
+
+    classified = {k: [] for k in ("situation", "task", "action", "result")}
+    for sent in cluster:
+        classified[_classify_sentence(sent)].append(sent)
+
+    situation = cluster[0]
+    task = classified["task"][0] if classified["task"] else (
+        cluster[1] if len(cluster) > 1 else cluster[0]
+    )
+    action_pool = classified["action"] or [
+        s for s in cluster if chunk_action_verbs(s)
+    ]
+    action = max(action_pool, key=len) if action_pool else cluster[-1]
+    result = classified["result"][-1] if classified["result"] else cluster[-1]
+
     grounded = {}
-    for field in ("situation", "task", "action", "result"):
-        grounded[field] = _ensure_grounded(locals()[field], content)
+    for field, value in (
+        ("situation", situation),
+        ("task", task),
+        ("action", action),
+        ("result", result),
+    ):
+        grounded[field] = _ensure_grounded(value, blob)
 
     return {
         "situation": grounded["situation"],
@@ -290,51 +338,174 @@ def _requirement_phrases(job: dict[str, Any]) -> list[str]:
     return seen
 
 
-def _star_summary(story: dict[str, Any], *, max_len: int = 900) -> str:
-    seen: set[str] = set()
-    ordered: list[str] = []
-    for key in ("situation", "task", "action", "result"):
+def _best_cv_fact(story: dict[str, Any] | None) -> str:
+    if not story:
+        return ""
+    for key in ("action", "result", "task", "situation"):
         part = _trim_star_field(str(story.get(key) or ""))
-        if not part or part in seen:
-            continue
-        seen.add(part)
-        ordered.append(part)
-    text = " ".join(ordered)
-    return text[:max_len]
+        if part and chunk_action_verbs(part):
+            return part
+    return _trim_star_field(str(story.get("action") or story.get("situation") or ""))
 
 
 def _answer_for_company(*, company: str, title: str, story: dict[str, Any] | None) -> str:
-    if not story:
+    fact = _best_cv_fact(story)
+    if not fact:
         return (
-            f"I want to contribute as {title} at {company}, using strengths shown in my CV."
-        )
-    snippet = _star_summary(story, max_len=500)
+            f"I want to work at {company} as a {title} because the role matches "
+            "the kind of work already on my CV."
+        )[:4000]
     return (
-        f"I am interested in {title} at {company} because it fits work I have already done. "
-        f"{snippet}"
+        f"I want to work at {company} as a {title} because the role matches work "
+        f"I have already done. For example, {fact}"
     )[:4000]
 
 
 def _answer_for_behavioral(story: dict[str, Any] | None) -> str:
     if not story:
-        return "I would walk through a recent project using situation, task, action, and result."
-    return _star_summary(story, max_len=1200)
+        return (
+            "I would walk through one project from my CV using situation, task, "
+            "action, and result."
+        )
+    sit = _trim_star_field(str(story.get("situation") or ""))
+    task = _trim_star_field(str(story.get("task") or ""))
+    action = _trim_star_field(str(story.get("action") or ""))
+    result = _trim_star_field(str(story.get("result") or ""))
+    unique: list[str] = []
+    for part in (sit, task, action, result):
+        if part and part not in unique:
+            unique.append(part)
+    if len(unique) == 1:
+        return (
+            "I would walk through this project from my CV using STAR. "
+            f"{unique[0]}"
+        )[:4000]
+    parts = [
+        f"Situation: {sit}" if sit else "",
+        f"Task: {task}" if task else "",
+        f"Action: {action}" if action else "",
+        f"Result: {result}" if result else "",
+    ]
+    return " ".join(p for p in parts if p)[:4000]
 
 
 def _answer_for_technical(*, phrase: str, stories: list[dict[str, Any]]) -> str:
     phrase_l = phrase.lower()
+    chosen = None
     for story in stories:
-        blob = _star_summary(story).lower()
+        blob = " ".join(
+            str(story.get(k) or "") for k in ("situation", "task", "action", "result")
+        ).lower()
         if phrase_l in blob:
-            return _star_summary(story, max_len=1000)
-    if stories:
-        action = _trim_star_field(str(stories[0].get("action") or ""))
-        result = _trim_star_field(str(stories[0].get("result") or ""))
-        return (
-            f"On a recent project I applied skills relevant to {phrase}. "
-            f"{action} {result}"
-        ).strip()[:4000]
-    return f"I would answer using a CV bullet that demonstrates {phrase}."
+            chosen = story
+            break
+    if chosen is None and stories:
+        chosen = stories[0]
+    fact = _best_cv_fact(chosen)
+    if not fact:
+        return f"I would answer using a CV bullet that demonstrates {phrase}."
+    return (
+        f"When asked about {phrase}, I would describe this work from my CV: {fact}"
+    )[:4000]
+
+
+def _format_cents_label(cents: int | None, currency: str) -> str | None:
+    if cents is None:
+        return None
+    amount = cents / 100
+    cur = currency if len(currency) == 3 else "KES"
+    if cur == "KES":
+        if amount >= 1000:
+            return f"KSh{int(round(amount / 1000))}k"
+        return f"KSh{int(round(amount))}"
+    if amount >= 1000:
+        return f"{cur} {amount / 1000:.1f}k".rstrip("0").rstrip(".")
+    return f"{cur} {int(round(amount))}"
+
+
+def _negotiation_numbers(
+    *,
+    job: dict[str, Any],
+    profile: dict[str, Any] | None,
+) -> tuple[int | None, int | None, int | None, int | None, str]:
+    def _as_int(value: Any) -> int | None:
+        if value is None:
+            return None
+        try:
+            n = int(value)
+        except (TypeError, ValueError):
+            return None
+        return n if n >= 0 else None
+
+    smin = _as_int(job.get("salary_min"))
+    smax = _as_int(job.get("salary_max"))
+    pmin = _as_int((profile or {}).get("salary_min"))
+    pmax = _as_int((profile or {}).get("salary_max"))
+    currency = str(job.get("salary_currency") or "KES")[:3].upper()
+    if len(currency) != 3:
+        currency = "KES"
+    if pmax is not None:
+        target = pmax
+    elif pmin is not None and smax is not None:
+        target = smax
+    elif pmin is not None:
+        target = pmin
+    else:
+        target = smax or smin
+    walk = pmin if pmin is not None else smin
+    return smin, smax, target, walk, currency
+
+
+def _negotiation_script(
+    *,
+    company: str,
+    title: str,
+    currency: str,
+    range_min: int | None,
+    range_max: int | None,
+    target: int | None,
+    walk: int | None,
+    fact: str,
+) -> list[str]:
+    points: list[str] = []
+    t_lab = _format_cents_label(target, currency)
+    w_lab = _format_cents_label(walk, currency)
+    rmin = _format_cents_label(range_min, currency)
+    rmax = _format_cents_label(range_max, currency)
+    if t_lab:
+        points.append(
+            f"For the {title} role at {company}, I would name {t_lab} as my target, "
+            "based on the compensation range in my profile."
+        )
+    else:
+        points.append(
+            f"For the {title} role at {company}, I would ask for the budget band "
+            "before sharing a number."
+        )
+    if w_lab:
+        points.append(
+            f"My walk-away is {w_lab}. I would not accept below that floor."
+        )
+    if rmin and rmax and rmin != rmax:
+        points.append(
+            f"The job lists {rmin}–{rmax}. I would place my target inside that band "
+            "if it overlaps my range."
+        )
+    elif rmin or rmax:
+        listed = rmin or rmax
+        points.append(
+            f"The job lists {listed}. I would confirm whether that is a floor, mid, or ceiling."
+        )
+    else:
+        points.append(
+            "This job does not list a salary range, so I would confirm budget first, "
+            "then share my target."
+        )
+    if fact:
+        points.append(
+            f"I would tie the number to the scope of work on my CV: {fact[:220]}"
+        )
+    return points[:8]
 
 
 def generate_prep_heuristic(
@@ -381,13 +552,20 @@ def generate_prep_heuristic(
 
     for c in exp[:4]:
         cid = str(c["id"])
-        star = _parse_star_from_chunk(c)
+        star = _parse_star_from_chunk(c, job)
         if not star:
             continue
 
         stories.append(
             {
-                "title": _story_title(c),
+                "title": _story_title(
+                    c,
+                    [
+                        star["action"],
+                        star["situation"],
+                        *usable_story_sentences(str(c.get("content") or "")),
+                    ],
+                ),
                 "situation": star["situation"],
                 "task": star["task"],
                 "action": star["action"],
@@ -396,15 +574,21 @@ def generate_prep_heuristic(
             }
         )
 
-              
     if not stories and chunks:
         for c in chunks:
             cid = str(c["id"])
-            star = _parse_star_from_chunk(c)
+            star = _parse_star_from_chunk(c, job)
             if star:
                 stories = [
                     {
-                        "title": _story_title(c),
+                        "title": _story_title(
+                            c,
+                            [
+                                star["action"],
+                                star["situation"],
+                                *usable_story_sentences(str(c.get("content") or "")),
+                            ],
+                        ),
                         "situation": star["situation"],
                         "task": star["task"],
                         "action": star["action"],
@@ -461,39 +645,20 @@ def generate_prep_heuristic(
             }
         )
 
-    salary_min = job.get("salary_min")
-    salary_max = job.get("salary_max")
-    try:
-        smin = int(salary_min) if salary_min is not None else None
-    except (TypeError, ValueError):
-        smin = None
-    try:
-        smax = int(salary_max) if salary_max is not None else None
-    except (TypeError, ValueError):
-        smax = None
-    pmin = (profile or {}).get("salary_min")
-    pmax = (profile or {}).get("salary_max")
-    try:
-        pmin_i = int(pmin) if pmin is not None else None
-    except (TypeError, ValueError):
-        pmin_i = None
-    try:
-        pmax_i = int(pmax) if pmax is not None else None
-    except (TypeError, ValueError):
-        pmax_i = None
-    currency = str(job.get("salary_currency") or "KES")[:3].upper()
-    target = smax or pmax_i or pmin_i or smin
-    walk = pmin_i or smin
+    smin, smax, target, walk, currency = _negotiation_numbers(
+        job=job, profile=profile
+    )
     chunk_ids = [str(s["chunk_ids"][0]) for s in stories[:3]]
-    points: list[str] = []
-    hay = " ".join(str(c.get("content") or "") for c in exp).lower()
-    for phrase in req:
-        if phrase in hay:
-            points.append(f"You have CV evidence involving {phrase}.")
-        if len(points) >= 4:
-            break
-    if not points and stories:
-        points.append(stories[0]["action"][:240])
+    points = _negotiation_script(
+        company=company,
+        title=title,
+        currency=currency,
+        range_min=smin,
+        range_max=smax,
+        target=target,
+        walk=walk,
+        fact=_best_cv_fact(lead_story),
+    )
 
     pack = {
         "questions": questions[:12],

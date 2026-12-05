@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any
 
+from lib.cv_chunk_filters import rank_story_chunks, usable_story_sentences
 from lib.llm import LlmError, chat_json, has_chat_provider
 
 logger = logging.getLogger(__name__)
@@ -20,15 +21,21 @@ def llm_generate_prep(
     if not has_chat_provider() or not chunks:
         return None
 
-    chunk_payload = [
-        {
-            "id": str(c.get("id")),
-            "section": str(c.get("section_type") or "body"),
-            "content": str(c.get("content") or "")[:800],
-        }
-        for c in chunks[:30]
-        if c.get("id") and c.get("content")
-    ]
+    ranked = rank_story_chunks(chunks) or chunks[:30]
+    chunk_payload = []
+    for c in ranked[:20]:
+        if not c.get("id"):
+            continue
+        cleaned = " ".join(usable_story_sentences(str(c.get("content") or "")))[:800]
+        if len(cleaned) < 40:
+            continue
+        chunk_payload.append(
+            {
+                "id": str(c.get("id")),
+                "section": str(c.get("section_type") or "body"),
+                "content": cleaned,
+            }
+        )
     if not chunk_payload:
         return None
 
@@ -41,6 +48,13 @@ def llm_generate_prep(
                     "content": (
                         "Create interview prep JSON using ONLY the CV chunks. "
                         "Never invent employers, titles, or results. "
+                        "Ignore URLs, emails, and contact lines. "
+                        "Q&A suggested_answer must answer the question in prose; "
+                        "do not paste concatenated CV bullets. "
+                        "Each STAR story must be one project: situation, task, "
+                        "action, and result from the same chunk. "
+                        "Negotiation talking_points must be salary-script language "
+                        "using profile/job integer cents, not a random CV bullet. "
                         "Every star_stories[].chunk_ids must be real chunk ids. "
                         "STAR text must reuse words from those chunks. "
                         "Salaries are integer cents. Return JSON keys: "

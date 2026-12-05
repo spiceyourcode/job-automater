@@ -428,11 +428,19 @@ export function formatSalaryCents(min: number | null | undefined, max: number | 
             minimumFractionDigits: info.decimalDigits,
         }).format(amount);
     };
-    if (min != null && max != null)
+    if (min != null && max != null) {
+        if (min === max)
+            return fmt(min);
         return `${fmt(min)}–${fmt(max)}`;
+    }
     if (min != null)
         return `from ${fmt(min)}`;
     return `up to ${fmt(max!)}`;
+}
+export function formatSalaryAmount(cents: number | null | undefined, currency: string = DEFAULT_CURRENCY): string | null {
+    if (cents == null)
+        return null;
+    return formatSalaryCents(cents, cents, currency);
 }
 export const SUPPORTED_CURRENCIES = [
     "KES",
